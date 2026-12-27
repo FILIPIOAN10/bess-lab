@@ -1,0 +1,45 @@
+id;device;model;point;unit;scale;min;max;tolerance;key;meaning
+B01;BMS;802;SoC;%;-1;0;100;3;yes;cât de plină este bateria
+B02;BMS;802;V;V;-1;650;880;4;yes;tensiunea bateriei
+B03;BMS;802;A;A;-1;-180;180;1.5;yes;curentul bateriei, plus = se descarcă
+B04;BMS;802;W;W;1;-120000;120000;1500;;puterea bateriei, plus = se descarcă
+B05;BMS;802;CellVMin;V;-3;2.5;3.65;0.005;yes;tensiunea celei mai slabe celule
+B06;BMS;802;CellVMax;V;-3;2.5;3.65;0.005;;tensiunea celei mai pline celule
+B07;BMS;802;CellVAvg;V;-3;2.5;3.65;0.005;;tensiunea medie a celulelor
+B08;BMS;803;ModTmpMax;°C;-1;-20;60;1;yes;cel mai cald modul
+B09;BMS;803;ModTmpMin;°C;-1;-20;60;1;;cel mai rece modul
+B10;BMS;802;State;;;;;;;starea: deconectată, conectată, defect
+B11;BMS;803;StrConSt;;;;;;yes;contactoarele K1, K2, K3: închis sau deschis
+B12;BMS;802;Evt1;;;;;;;alarmele bateriei
+B13;BMS;802;Hb;;;;;;;„sunt în viață”: crește cu 1 în fiecare secundă
+B14;BMS;802;SoCMin;%;-1;0;100;0.1;;reglaj: sub cât nu se mai descarcă
+B15;BMS;802;SoCMax;%;-1;0;100;0.1;;reglaj: peste cât nu se mai încarcă
+B16;BMS;802;SetOp;;;;;;;comandă: conectează sau deconectează bateria
+B17;BMS;802;CtrlHb;;;;;;;„sunt în viață” trimis de EMS către baterie
+B18;BMS;802;AlmRst;;;;;;;comandă: șterge alarmele
+P01;PCS;701;W;W;1;-120000;120000;1000;yes;puterea invertorului, plus = dă în rețea
+P02;PCS;701;Var;Var;1;-120000;120000;2000;;puterea reactivă
+P03;PCS;701;A;A;-1;0;200;2;;curentul spre rețea
+P04;PCS;701;LLV;V;-1;300;480;2;;tensiunea rețelei între faze
+P05;PCS;701;Hz;Hz;-3;45;55;0.02;;frecvența rețelei
+P06;PCS;701;TmpCab;°C;-1;-20;80;1;;temperatura din dulapul invertorului
+P07;PCS;701;InvSt;;;;;;;starea: oprit, pornește, merge, defect
+P08;PCS;701;Alrm;;;;;;;alarmele invertorului
+P09;PCS;714;Prt.DCV;V;-1;0;950;4;yes;tensiunea de la baterie, măsurată la invertor
+P10;PCS;714;DCA;A;-1;-180;180;1.5;;curentul de la baterie, măsurat la invertor
+P11;PCS;704;WSetEna;;;;;;;comandă: ține cont de puterea cerută
+P12;PCS;704;WSetMod;;;;;;;comandă: puterea este cerută în wați
+P13;PCS;704;WSet;W;1;-100000;100000;;yes;comandă: puterea cerută, plus = dă în rețea
+P14;PCS;715;OpCtl;;;;;;;comandă: pornește sau oprește invertorul
+P15;PCS;715;ControllerHb;;;;;;yes;„sunt în viață” trimis de EMS către invertor
+P16;PCS;715;DERHb;;;;;;;„sunt în viață” trimis de invertor
+P17;PCS;715;AlarmReset;;;;;;;comandă: șterge alarmele
+M01;METER;203;W;W;1;-120000;120000;1000;yes;puterea la contor, plus = dă în rețea
+M02;METER;203;WphA;W;1;-40000;40000;400;;puterea pe faza L1
+M03;METER;203;WphB;W;1;-40000;40000;400;;puterea pe faza L2
+M04;METER;203;WphC;W;1;-40000;40000;400;;puterea pe faza L3
+M05;METER;203;PhV;V;-1;170;280;1;;tensiunea între fază și nul
+M06;METER;203;A;A;-1;0;600;3;;curentul total, suma celor trei faze
+M07;METER;203;Hz;Hz;-2;45;55;0.02;;frecvența rețelei
+M08;METER;203;TotWhExp;Wh;2;0;100000000;;;energia dată în rețea, de la montaj
+M09;METER;203;TotWhImp;Wh;2;0;100000000;;;energia luată din rețea, de la montaj

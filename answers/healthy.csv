@@ -1,0 +1,5 @@
+id;name;why
+S01;Zi rece, 5 °C afară;Bateria pornește rece, dar în limite
+S02;Zi caldă, 38 °C afară;Bateria ajunge la circa 40 °C și este în regulă
+S03;Rețea la 415 V;Tensiunea este mai mare decât 400 V, dar permisă
+S04;Celule puțin diferite;Cea mai slabă are 97% și descărcarea completă iese bine

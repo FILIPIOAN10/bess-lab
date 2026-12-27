@@ -1,0 +1,13 @@
+id;group;name;cause;when;evidence;quantity;unit;normal;faulty;tolerance
+D01;Semnale;Contorul măsoară invers;Transformatoarele de curent sunt montate cu fața în partea cealaltă;Descărcare la 100 kW;M01 P01;Puterea la contor;kW;99;-99;1
+D02;Semnale;Temperatură de 10 ori prea mare;Scara semnalului este greșită;Oricând, în dulap sunt 30 °C;P06;Temperatura din dulap;°C;30;300;1
+D03;Semnale;Contorul arată jumătate;În contor este setat raportul 100/5, dar transformatoarele sunt 200/5;Descărcare la 100 kW;M01 M06 P01;Puterea la contor;kW;99;49.5;1
+D04;Semnale;Nivelul bateriei a înghețat;BMS trimite mereu ultima valoare;După o oră de descărcare la 100 kW, pornind de la 98%;B01 B03;Nivelul bateriei;%;50.5;98;3
+D05;Semnale;Senzorul de curent este decalat;Senzorul nu a fost adus la zero;Repaus, contactoarele deschise;B03 B11;Curentul bateriei;A;0;4;1.5
+D06;Funcționare;Invertorul dă doar 80 kW;A rămas o limită de putere din fabrică;Comandă de 100 kW;P13 P01;Puterea invertorului;kW;100;80;1
+D07;Funcționare;Nu se oprește când pierde comunicația;Supravegherea comunicației este dezactivată;EMS tace 10 secunde, în timp ce bateria dă 50 kW;P15 P01;Puterea invertorului;kW;0;50;1
+D08;Funcționare;Nu respectă limita de jos;Invertorul ignoră limita trimisă de BMS;Descărcare, bateria ajunge sub 5%;B01 B14 P01;Puterea invertorului;kW;0;100;1
+D09;Funcționare;Oprirea de urgență nu deschide contactoarele;Lipsește firul de la butonul S1 la contactoarele K1 și K2;La 5 minute după apăsarea butonului S1;B11 P09;Tensiunea la invertor, cel mult;V;60;768;4
+D10;Echipament;O celulă slabă;O celulă are doar 85% din capacitate;Descărcare completă, de la 98%;B05 B07 B04;Energia scoasă din baterie;kWh;200;179.1;3
+D11;Echipament;Ventilatorul nu pornește;Siguranța ventilatorului este arsă;Descărcare completă la 25 °C;B08;Cel mai cald modul;°C;27.4;31.1;1
+D12;Echipament;Legătură slăbită pe curent continuu;O clemă nestrânsă adaugă 40 mΩ;Descărcare la 100 kW, comparat cu repausul;B02 P09 B03;Tensiunea pierdută între baterie și invertor;V;0.7;6;1

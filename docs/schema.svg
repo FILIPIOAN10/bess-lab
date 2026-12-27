@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1130" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#1b2426">
+  <title>Schema monofilară BESS-Lab, 100 kW / 200 kWh</title>
+  <style>
+    .w { stroke: #1b2426; stroke-width: 3; fill: none }
+    .dc { stroke: #a4470b; stroke-width: 3; fill: none }
+    .com { stroke: #1f63b5; stroke-width: 2; fill: none; stroke-dasharray: 7 5 }
+    .stop { stroke: #c01f2e; stroke-width: 2; fill: none; stroke-dasharray: 2 4 }
+    .box { stroke: #1b2426; stroke-width: 2; fill: #fff }
+    .b { font-weight: 650 } .s { font-size: 13px; fill: #4a585a }
+    .m { text-anchor: middle } .blue { fill: #1f63b5 } .red { fill: #c01f2e } .or { fill: #a4470b }
+  </style>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c01f2e"/></marker><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1b2426"/></marker></defs>
+  <rect width="1000" height="1130" fill="#fff"/>
+  <text x="40" y="42" font-size="22" class="b">BESS-Lab: baterie de 100 kW / 200 kWh la 0,4 kV</text>
+  <text x="40" y="66" class="s">Schemă monofilară. Sistem inventat, pentru simulare. Nu se folosește la execuție.</text>
+
+  <!-- busbar -->
+  <line x1="120" y1="110" x2="560" y2="110" stroke="#1b2426" stroke-width="7"/>
+  <text x="120" y="98" class="b">Tablou general 0,4 kV, 3~, 50 Hz</text>
+  <line class="w" x1="330" y1="110" x2="330" y2="150"/>
+
+  <!-- Q1 -->
+  <path class="w" d="M330 150 L352 190 M330 192 L330 246"/><path class="w" d="M323 143 L337 157 M337 143 L323 157"/>
+  <text x="372" y="166" class="b">Q1  întrerupător 200 A</text><text x="372" y="185" class="s">cu bobină de declanșare</text>
+
+  <!-- CT + meter -->
+  <circle cx="330" cy="262" r="16" class="w"/><line class="w" x1="330" y1="246" x2="330" y2="330"/>
+  <text x="298" y="258" class="b" text-anchor="end">T1  200/5 A</text><text x="298" y="276" class="s" text-anchor="end">transformatoare de curent</text>
+  <line x1="346" y1="262" x2="420" y2="262" stroke="#1b2426" stroke-width="1.5"/>
+  <rect x="420" y="236" width="130" height="52" class="box"/><text x="485" y="259" class="b m">M1</text><text x="485" y="278" class="s m">contor</text>
+
+  <!-- auxiliary -->
+  <circle cx="330" cy="330" r="4"/><line class="w" x1="330" y1="330" x2="180" y2="330"/><line class="w" x1="180" y1="330" x2="180" y2="348"/>
+  <path class="w" d="M180 348 L196 376 M180 378 L180 400"/><text x="206" y="368" class="b">Q2</text>
+  <rect x="80" y="400" width="200" height="92" class="box"/><text x="180" y="424" class="b m">Servicii proprii, 1 kW</text>
+  <text x="180" y="446" class="s m">ventilator</text><text x="180" y="464" class="s m">sursă 24 V cu acumulator</text><text x="180" y="482" class="s m">pentru comandă</text>
+
+  <!-- PCS -->
+  <line class="w" x1="330" y1="330" x2="330" y2="430"/>
+  <rect x="305" y="430" width="235" height="110" class="box"/><line x1="305" y1="540" x2="540" y2="430" stroke="#1b2426" stroke-width="1.5"/>
+  <text x="322" y="455" class="b">~</text><text x="516" y="528" class="b">=</text>
+  
+  <text x="560" y="452" class="b">PCS  invertor</text><text x="560" y="471" class="s">100 kW, 110 kVA</text><text x="560" y="489" class="s">în ambele sensuri</text>
+  <text x="346" y="366" class="s">400 V, maxim 159 A</text>
+
+  <!-- DC side -->
+  <line class="dc" x1="380" y1="540" x2="380" y2="620"/><line class="dc" x1="470" y1="540" x2="470" y2="620"/>
+  <text x="388" y="562" class="or b">+</text><text x="478" y="562" class="or b">−</text>
+  <text x="500" y="580" class="or">672 … 864 V, maxim 152 A</text>
+  <path class="dc" d="M380 620 L398 654 M380 658 L380 740"/><path class="dc" d="M470 620 L488 654 M470 658 L470 740"/>
+  <text x="404" y="634" class="b">K1</text><text x="494" y="624" class="b">K2</text>
+  
+  <!-- precharge -->
+  <circle cx="380" cy="596" r="4" fill="#a4470b"/><circle cx="380" cy="684" r="4" fill="#a4470b"/>
+  <path class="dc" d="M380 596 L250 596 L250 608 M250 608 L264 632 M250 634 L250 646"/><rect x="241" y="646" width="18" height="26" fill="#fff" stroke="#a4470b" stroke-width="2.5"/><path class="dc" d="M250 672 L250 684 L380 684"/>
+  <text x="228" y="624" class="b" text-anchor="end">K3 + R</text><text x="228" y="643" class="s" text-anchor="end">preîncărcare: umple</text><text x="228" y="660" class="s" text-anchor="end">încet invertorul</text>
+  <!-- fuses -->
+  <rect x="371" y="712" width="18" height="40" fill="#fff" stroke="#a4470b" stroke-width="2.5"/><rect x="461" y="712" width="18" height="40" fill="#fff" stroke="#a4470b" stroke-width="2.5"/>
+  <line class="dc" x1="380" y1="706" x2="380" y2="790"/><line class="dc" x1="470" y1="706" x2="470" y2="790"/>
+  <text x="356" y="730" class="b" text-anchor="end">F1, F2</text><text x="356" y="749" class="s" text-anchor="end">siguranțe 250 A, 1000 V=</text>
+
+  <!-- battery -->
+  <rect x="150" y="790" width="430" height="140" class="box"/>
+  <text x="170" y="818" class="b">Baterie LFP: 5 module × 48 = 240 celule în serie</text>
+  <text x="170" y="839" class="s">3,2 V × 240 = 768 V;  280 Ah;  215 kWh</text><text x="170" y="857" class="s">folosim 200 kWh, între 5% și 98%</text>
+  <g fill="#fff" stroke="#a4470b" stroke-width="2"><rect x="170" y="870" width="68" height="44"/><rect x="250" y="870" width="68" height="44"/><rect x="330" y="870" width="68" height="44"/><rect x="410" y="870" width="68" height="44"/><rect x="490" y="870" width="68" height="44"/></g>
+  <g class="s m"><text x="204" y="897">Modul 1</text><text x="284" y="897">Modul 2</text><text x="364" y="897">Modul 3</text><text x="444" y="897">Modul 4</text><text x="524" y="897">Modul 5</text></g>
+
+  <!-- control column -->
+  <rect x="780" y="150" width="180" height="76" class="box"/><text x="870" y="180" class="b m">EMS</text><text x="870" y="202" class="s m">șeful: dă comenzile</text>
+  <rect x="780" y="300" width="180" height="56" class="box"/><text x="870" y="324" class="b m">Switch Ethernet</text><text x="870" y="344" class="s m">Modbus TCP</text>
+  <rect x="780" y="820" width="180" height="76" class="box"/><text x="870" y="850" class="b m">BMS</text><text x="870" y="872" class="s m">paznicul bateriei</text>
+  <path class="com" d="M870 226 L870 300"/>
+  <path class="com" d="M780 318 L640 318 L640 262 L550 262"/>
+  <path class="com" d="M800 356 L800 510 L540 510"/>
+  <path class="com" d="M900 356 L900 820"/>
+  <line x1="580" y1="870" x2="780" y2="870" stroke="#1b2426" stroke-width="1.5"/><text x="680" y="862" class="s m">tensiuni, temperaturi,</text><text x="680" y="888" class="s m">curent</text>
+  <path d="M780 836 L700 836 L700 672 L498 672" stroke="#1b2426" stroke-width="1.5" fill="none" marker-end="url(#ak)"/><text x="600" y="691" class="s m">BMS comandă contactoarele</text><text x="600" y="708" class="s m">K1, K2 și K3</text>
+
+  <!-- emergency stop -->
+  <circle cx="700" cy="600" r="20" fill="#c01f2e"/><text x="730" y="596" class="b red">S1</text><text x="730" y="614" class="s">oprire de urgență</text>
+  <g><path class="stop" marker-end="url(#ar)" d="M700 580 L700 166 L542 166"/><path class="stop" marker-end="url(#ar)" d="M700 530 L545 530"/><path class="stop" marker-end="url(#ar)" d="M680 606 L570 606 L570 642 L498 642"/></g>
+  <text x="712" y="250" class="s red">fir direct,</text><text x="712" y="267" class="s red">fără calculator</text>
+
+  <!-- legend -->
+  <g transform="translate(40 980)">
+    <text class="b" y="0">Legendă</text>
+    <line class="w" x1="0" y1="26" x2="50" y2="26"/><text x="62" y="31">curent alternativ, 400 V</text>
+    <line class="dc" x1="0" y1="52" x2="50" y2="52"/><text x="62" y="57">curent continuu, circa 768 V</text>
+    <line class="com" x1="0" y1="78" x2="50" y2="78"/><text x="62" y="83">comunicație (Modbus TCP)</text>
+    <line class="stop" x1="0" y1="104" x2="50" y2="104"/><text x="62" y="109">oprire de urgență, prin fir</text>
+  </g>
+  <g transform="translate(480 980)">
+    <text class="b" y="0">Semnul puterii, peste tot la fel</text>
+    <text y="31">plus = bateria se descarcă și dă în rețea</text>
+    <text y="57">minus = bateria se încarcă din rețea</text>
+    <text y="93" class="s">Nu sunt desenate: cablurile, legarea la pământ, descărcătoarele,</text>
+    <text y="111" class="s">detecția de fum și controlul izolației pe curent continuu.</text>
+  </g>
+</svg>
