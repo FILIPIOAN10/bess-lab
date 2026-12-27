@@ -1,6 +1,8 @@
 package dev.besslab.sim;
 
 import dev.besslab.plan.Plant;
+import java.util.EnumSet;
+import java.util.Set;
 
 /** Everything on the diagram: cabinet, inverter, meter, the breaker Q1 and the red button S1. One step after the other. */
 public final class Site {
@@ -9,6 +11,7 @@ public final class Site {
 
     private final Cabinet cabinet;
     private final Inverter inverter = new Inverter();
+    private final Set<Fault> faults = EnumSet.noneOf(Fault.class);
     private boolean buttonPressed;
     private boolean q1 = true;
     private double gridVolt = Plant.GRID_VOLT;
@@ -18,6 +21,20 @@ public final class Site {
 
     public Site(Battery battery, double ambient) {
         cabinet = new Cabinet(battery, ambient, new Bms());
+    }
+
+    public synchronized void inject(Fault fault) {
+        faults.add(fault);
+        inverter.inject(fault);
+        cabinet.bms().inject(fault);
+        switch (fault) {
+            case ACCEPTS_TOO_MUCH -> cabinet.mostKw(150);
+            case IGNORES_LIMITS -> cabinet.disobedient();
+            case HIGH_LOSSES -> cabinet.efficiency(0.93);
+            case WEAK_CELL -> cabinet.battery().withCell(117, 0.85);
+            case FAN_OFF -> cabinet.battery().fan(false);
+            default -> { }
+        }
     }
 
     public synchronized void step(double seconds) {
@@ -60,13 +77,19 @@ public final class Site {
         buttonPressed = true;
         q1 = false;
         inverter.trip(Inverter.Alarm.MANUAL_SHUTDOWN);
-        cabinet.bms().disconnect();
+        if (!faults.contains(Fault.BUTTON_WIRE_MISSING)) {
+            cabinet.bms().disconnect();
+        }
     }
 
     /** Somebody has looked, turns the button back and closes Q1 by hand. Nothing starts by itself. */
     public synchronized void releaseButton() {
         buttonPressed = false;
         q1 = true;
+        if (faults.contains(Fault.RESTARTS_ALONE)) {
+            cabinet.bms().connectAtOnce();
+            inverter.restartAlone();
+        }
     }
 
     public synchronized void gridVolt(double volt) {

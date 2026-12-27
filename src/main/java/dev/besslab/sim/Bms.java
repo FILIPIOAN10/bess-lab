@@ -41,15 +41,22 @@ public final class Bms {
     private final Set<Alarm> alarms = EnumSet.noneOf(Alarm.class);
     private State state = State.DISCONNECTED;
     private double precharging;
+    private boolean skipsPrecharge;
+    private boolean stuck;
     private double emptyAt = Double.NaN;
     private double fullAt = Double.NaN;
 
     /** First K2 and K3 with the resistor, and K1 only when the inverter has nearly the voltage of the battery. */
     void connect() {
         if (state == State.DISCONNECTED) {
-            state = State.INITIALIZING;
+            state = skipsPrecharge ? State.CONNECTED : State.INITIALIZING;
             precharging = 0;
         }
+    }
+
+    void inject(Fault fault) {
+        skipsPrecharge |= fault == Fault.PRECHARGE_SKIPPED;
+        stuck |= fault == Fault.CONTACTORS_STUCK;
     }
 
     /** Skips the start, for sums about the battery alone. */
@@ -58,7 +65,7 @@ public final class Bms {
     }
 
     void disconnect() {
-        if (state != State.FAULT) {
+        if (state != State.FAULT && !stuck) {
             state = State.DISCONNECTED;
         }
     }

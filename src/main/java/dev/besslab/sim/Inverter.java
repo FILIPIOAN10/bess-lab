@@ -44,6 +44,11 @@ public final class Inverter {
     private boolean enabled;
     private double kw;
     private double dcVolt;
+    private double acceptsKw = Plant.POWER_KW;
+    private double givesKw = Double.MAX_VALUE;
+    private double kwPerSecond = KW_PER_SECOND;
+    private double cableOhm = Plant.CABLE_OHM;
+    private boolean noticesSilence = true;
 
     /** @throws IllegalStateException when it cannot start now */
     void start(boolean gridOn) {
@@ -66,7 +71,7 @@ public final class Inverter {
 
     /** @throws IllegalArgumentException when it is more than the inverter can do */
     public void setpoint(double newKw) {
-        if (Math.abs(newKw) > Plant.POWER_KW) {
+        if (Math.abs(newKw) > acceptsKw) {
             throw new IllegalArgumentException("more than " + Plant.POWER_KW + " kW");
         }
         setpoint = newKw;
@@ -78,6 +83,24 @@ public final class Inverter {
 
     public void signOfLife() {
         silence = 0;
+    }
+
+    void inject(Fault fault) {
+        switch (fault) {
+            case POWER_LIMIT_80 -> givesKw = 80;
+            case NO_RAMP -> kwPerSecond = 10_000;
+            case ACCEPTS_TOO_MUCH -> acceptsKw = 150;
+            case IGNORES_SILENCE -> noticesSilence = false;
+            case LOOSE_CABLE -> cableOhm = Plant.CABLE_OHM + 0.040;
+            default -> { }
+        }
+    }
+
+    /** Only a faulty one does this. */
+    void restartAlone() {
+        alarms.clear();
+        state = State.RUNNING;
+        enabled = true;
     }
 
     void trip(Alarm why) {
@@ -104,14 +127,14 @@ public final class Inverter {
             }
         }
         silence += seconds;
-        if (silence > SILENCE_SECONDS) {
+        if (noticesSilence && silence > SILENCE_SECONDS) {
             enabled = false;
         }
         if (state == State.STARTING && (starting += seconds) >= START_SECONDS) {
             state = State.RUNNING;
         }
-        double goal = state == State.RUNNING && enabled ? setpoint : 0;
-        double most = KW_PER_SECOND * seconds;
+        double goal = state == State.RUNNING && enabled ? Math.clamp(setpoint, -givesKw, givesKw) : 0;
+        double most = kwPerSecond * seconds;
         kw += Math.clamp(goal - kw, -most, most);
         if (state == State.SHUTTING_DOWN && kw == 0) {
             state = State.OFF;
@@ -127,7 +150,7 @@ public final class Inverter {
     /** Its capacitors: filled slowly through the resistor, and empty only minutes after the contactors have opened. */
     void link(double seconds, Bms bms, Battery battery) {
         if (bms.closed()) {
-            dcVolt = battery.volt() - battery.amps() * Plant.CABLE_OHM;
+            dcVolt = battery.volt() - battery.amps() * cableOhm;
         } else if (bms.k3()) {
             dcVolt += (battery.volt() - dcVolt) * (1 - Math.exp(-seconds / FILLS_IN_SECONDS));
         } else {

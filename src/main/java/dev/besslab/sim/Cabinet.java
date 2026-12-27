@@ -16,6 +16,8 @@ public final class Cabinet {
     private double outKwh;
     private double inKwh;
     private boolean obeysBms = true;
+    private double mostKw = Plant.POWER_KW;
+    private double efficiency = Plant.PCS_EFFICIENCY;
 
     /** Connected and ready, for sums about the battery alone. */
     public Cabinet(Battery battery, double ambient) {
@@ -35,12 +37,20 @@ public final class Cabinet {
         return this;
     }
 
+    void mostKw(double kw) {
+        mostKw = kw;
+    }
+
+    void efficiency(double share) {
+        efficiency = share;
+    }
+
     /** One moment with this wish for power. The inverter gives less when it must. */
     public void step(double wishKw, double forSeconds) {
-        double kw = Math.clamp(wishKw, -Plant.POWER_KW, Plant.POWER_KW);
+        double kw = Math.clamp(wishKw, -mostKw, mostKw);
         boolean allowed = kw > 0 ? bms.mayDischarge(battery) : bms.mayCharge(battery);
         gridKw = bms.closed() && (allowed || !obeysBms) ? kw : 0;
-        battery.step(gridKw > 0 ? gridKw / Plant.PCS_EFFICIENCY : gridKw * Plant.PCS_EFFICIENCY, ambient, forSeconds);
+        battery.step(gridKw > 0 ? gridKw / efficiency : gridKw * efficiency, ambient, forSeconds);
         bms.watch(battery);
         seconds += forSeconds;
         outKwh += Math.max(0, gridKw) * forSeconds / 3600;

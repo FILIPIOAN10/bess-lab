@@ -20,6 +20,9 @@ public interface Tools {
 
     double cabinetTemp();
 
+    /** The air around the battery. */
+    double ambientTemp();
+
     /** Between two phases. */
     double gridVolt();
 

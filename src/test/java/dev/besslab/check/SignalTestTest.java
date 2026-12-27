@@ -2,6 +2,7 @@ package dev.besslab.check;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.besslab.Ports;
 import dev.besslab.check.Finding.Kind;
 import dev.besslab.ems.Ems;
 import dev.besslab.modbus.SiteServer;
@@ -9,7 +10,6 @@ import dev.besslab.sim.Battery;
 import dev.besslab.sim.SimTools;
 import dev.besslab.sim.Site;
 import java.io.IOException;
-import java.net.ServerSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -136,18 +136,12 @@ class SignalTestTest {
     }
 
     private static SignalTest.Result run(Site site, long seed, Consumer<SiteServer> faults) throws Exception {
-        int[] ports = {freePort(), freePort(), freePort()};
+        int[] ports = {Ports.free(), Ports.free(), Ports.free()};
         try (SiteServer server = new SiteServer(site, ports[0], ports[1], ports[2], seed)) {
             faults.accept(server);
             try (Ems ems = new Ems("127.0.0.1", ports[0], ports[1], ports[2])) {
                 return new SignalTest(ems, new SimTools(site, seed + 100), () -> server.step(1)).run();
             }
-        }
-    }
-
-    private static int freePort() throws IOException {
-        try (ServerSocket socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
         }
     }
 }

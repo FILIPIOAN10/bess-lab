@@ -19,6 +19,8 @@ public final class Battery {
 
     private final double[] capacity = new double[Plant.CELLS];
     private final double[] celsius = new double[Plant.MODULES];
+    /** Voltage of each cell at rest, for the charge that is in it now. */
+    private final double[] rest = new double[Plant.CELLS];
     private double takenAh;
     private double amps;
     private boolean fan = true;
@@ -28,11 +30,13 @@ public final class Battery {
         Arrays.fill(capacity, Plant.CELL_AH);
         Arrays.fill(this.celsius, celsius);
         takenAh = (Plant.SOC_MAX - soc) / 100 * Plant.CELL_AH;
+        settle();
     }
 
     /** One cell with less capacity: 0.85 is 85%. */
     public Battery withCell(int cell, double share) {
         capacity[cell] = Plant.CELL_AH * share;
+        settle();
         return this;
     }
 
@@ -44,6 +48,7 @@ public final class Battery {
     void step(double kw, double ambient, double seconds) {
         amps = ampsFor(kw);
         takenAh += amps * seconds / 3600;
+        settle();
         double wattPerModule = amps * amps * Plant.CELL_OHM * Plant.CELLS / Plant.MODULES;
         double joulePerKelvin = Plant.CELL_KG * Plant.JOULE_PER_KG_K * Plant.CELLS / Plant.MODULES;
         for (int module = 0; module < celsius.length; module++) {
@@ -54,16 +59,13 @@ public final class Battery {
 
     /** Power is voltage times current, and the voltage falls when current flows. That gives a quadratic equation. */
     private double ampsFor(double kw) {
-        double rest = 0;
-        for (int cell = 0; cell < Plant.CELLS; cell++) {
-            rest += restVolt(cell);
-        }
+        double sum = Arrays.stream(rest).sum();
         double ohm = Plant.CELL_OHM * Plant.CELLS;
-        double root = rest * rest - 4 * ohm * kw * 1000;
+        double root = sum * sum - 4 * ohm * kw * 1000;
         if (root < 0) {
             throw new IllegalArgumentException("The battery cannot give " + kw + " kW");
         }
-        return (rest - Math.sqrt(root)) / (2 * ohm);
+        return (sum - Math.sqrt(root)) / (2 * ohm);
     }
 
     /** What a BMS shows: it counts the charge and knows nothing about a weak cell. */
@@ -88,7 +90,7 @@ public final class Battery {
     }
 
     public double cellVolt(int cell) {
-        return restVolt(cell) - amps * Plant.CELL_OHM;
+        return rest[cell] - amps * Plant.CELL_OHM;
     }
 
     public double cellVoltMin() {
@@ -115,8 +117,13 @@ public final class Battery {
         return Arrays.stream(celsius).min().orElseThrow();
     }
 
-    private double restVolt(int cell) {
-        double full = Plant.SOC_MAX - takenAh / capacity[cell] * 100;
+    private void settle() {
+        for (int cell = 0; cell < Plant.CELLS; cell++) {
+            rest[cell] = cell > 0 && capacity[cell] == capacity[cell - 1] ? rest[cell - 1] : restVolt(Plant.SOC_MAX - takenAh / capacity[cell] * 100);
+        }
+    }
+
+    private static double restVolt(double full) {
         int at = 1;
         while (at < REST_VOLT.length - 1 && REST_VOLT[at][0] < full) {
             at++;

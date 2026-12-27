@@ -5,13 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 import com.digitalpetri.modbus.exceptions.ModbusResponseException;
+import dev.besslab.Ports;
 import dev.besslab.modbus.SiteServer;
 import dev.besslab.plan.Signal;
 import dev.besslab.sim.Battery;
 import dev.besslab.sim.Bms;
 import dev.besslab.sim.Inverter;
 import dev.besslab.sim.Site;
-import java.net.ServerSocket;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -28,7 +28,7 @@ class EmsTest {
 
     @BeforeEach
     void open() throws Exception {
-        ports = freePorts();
+        ports = new int[] {Ports.free(), Ports.free(), Ports.free()};
         server = new SiteServer(site, ports[0], ports[1], ports[2], 1);
         ems = new Ems("127.0.0.1", ports[0], ports[1], ports[2]);
     }
@@ -158,7 +158,7 @@ class EmsTest {
     @Test
     void atTheLimitTheBatteryStopsThePowerButNotTheConnection() {
         Site nearlyEmpty = new Site(new Battery(5.2, 25), 25);
-        try (SiteServer other = new SiteServer(nearlyEmpty, freePort(), freePort(), freePort(), 1)) {
+        try (SiteServer other = new SiteServer(nearlyEmpty, Ports.free(), Ports.free(), Ports.free(), 1)) {
             nearlyEmpty.connect();
             for (int i = 0; i < 6; i++) {
                 other.step(1);
@@ -193,15 +193,5 @@ class EmsTest {
 
     private static void refused(int code, org.assertj.core.api.ThrowableAssert.ThrowingCallable command) {
         assertThatThrownBy(command).isInstanceOfSatisfying(ModbusResponseException.class, e -> assertThat(e.getExceptionCode()).isEqualTo(code));
-    }
-
-    private static int[] freePorts() throws Exception {
-        return new int[] {freePort(), freePort(), freePort()};
-    }
-
-    private static int freePort() throws Exception {
-        try (ServerSocket socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
-        }
     }
 }

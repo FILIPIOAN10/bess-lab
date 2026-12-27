@@ -1,12 +1,13 @@
 package dev.besslab.sim;
 
+import dev.besslab.check.Hands;
 import dev.besslab.check.Tools;
 import dev.besslab.plan.Plant;
 import java.util.Random;
 import java.util.stream.IntStream;
 
 /** Good instruments on the simulated site: they see what is really there, with a very small error of their own. */
-public final class SimTools implements Tools {
+public final class SimTools implements Tools, Hands {
 
     private final Site site;
     private final Random noise;
@@ -95,6 +96,21 @@ public final class SimTools implements Tools {
     public int contactorsClosed() {
         Bms bms = site.cabinet().bms();
         return (bms.k1() ? 1 : 0) + (bms.k2() ? 2 : 0) + (bms.k3() ? 4 : 0);
+    }
+
+    @Override
+    public double ambientTemp() {
+        return about(site.cabinet().ambient(), 0.1);
+    }
+
+    @Override
+    public void pressButton() {
+        site.pressButton();
+    }
+
+    @Override
+    public void releaseButton() {
+        site.releaseButton();
     }
 
     private Battery battery() {
