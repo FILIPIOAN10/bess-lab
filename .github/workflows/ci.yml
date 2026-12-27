@@ -1,0 +1,48 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The long ones have a machine of their own. The last group is everything else, so a new test is never forgotten.
+        test: ["FunctionTestTest", "SignalTestTest,MarkerTest,PageTest", "!FunctionTestTest,!SignalTestTest,!MarkerTest,!PageTest"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: mvn -B -ntp test "-Dtest=${{ matrix.test }}"
+
+  exam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: The exam with 16 hidden cases must give the score of the README
+        run: |
+          mvn -B -ntp -q compile exec:java -Dexec.mainClass=dev.besslab.app.ExamApp -Dexec.args=examen | tee exam.txt
+          grep -q "Defecte: 12 găsite cu cauza corectă, 0 văzute cu altă cauză, 0 scăpate, din 12. Instalații sănătoase: 0 alarme false din 4." exam.txt
+          cat exam.txt >> "$GITHUB_STEP_SUMMARY"

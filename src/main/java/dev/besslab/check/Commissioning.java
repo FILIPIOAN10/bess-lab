@@ -3,6 +3,7 @@ package dev.besslab.check;
 import dev.besslab.ems.Ems;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /** Everything one after the other, as on the site: first the signals, then the functions. The result is a list of problems. */
 public final class Commissioning {
@@ -23,8 +24,9 @@ public final class Commissioning {
 
     private Commissioning() {}
 
-    public static Report run(Ems ems, Tools tools, Hands hands, Runnable oneSecond) {
-        SignalTest.Result signals = new SignalTest(ems, tools, oneSecond).run();
-        return new Report(signals, new FunctionTest(ems, tools, hands, oneSecond).run());
+    /** @param progress hears what is being done now */
+    public static Report run(Ems ems, Tools tools, Hands hands, Runnable oneSecond, Consumer<String> progress) {
+        SignalTest.Result signals = new SignalTest(ems, tools, oneSecond, progress).run();
+        return new Report(signals, new FunctionTest(ems, tools, hands, oneSecond, progress).run());
     }
 }

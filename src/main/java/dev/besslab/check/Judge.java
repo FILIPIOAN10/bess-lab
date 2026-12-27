@@ -73,7 +73,9 @@ final class Judge {
     }
 
     private static Finding finding(String signal, Kind kind, String text, List<Pair> pairs) {
-        Pair worst = pairs.stream().max(Comparator.comparingDouble(one -> Double.isNaN(one.shown) ? Double.MAX_VALUE : Math.abs(one.shown - one.measured))).orElseThrow();
+        Comparator<Pair> byDifference = Comparator.comparingDouble(one -> Double.isNaN(one.shown) ? Double.MAX_VALUE : Math.abs(one.shown - one.measured));
+        // When all agree exactly, the biggest value says most.
+        Pair worst = pairs.stream().max(byDifference.thenComparingDouble(one -> Math.abs(one.measured))).orElseThrow();
         return new Finding(signal, kind, text, worst.measured, worst.shown);
     }
 }

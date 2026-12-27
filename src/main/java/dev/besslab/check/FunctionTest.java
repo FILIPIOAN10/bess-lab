@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Does the site do what it must? The EMS gives the commands, and the instruments of a person say what really happened. The order
@@ -48,6 +49,7 @@ public final class FunctionTest {
     private final Tools tools;
     private final Hands hands;
     private final Runnable oneSecond;
+    private final Consumer<String> progress;
     private final Map<String, Check> done = new LinkedHashMap<>();
     /** Counted from the instruments since the last start of a full charge or discharge. */
     private double batteryKwh;
@@ -58,6 +60,12 @@ public final class FunctionTest {
 
     /** @param oneSecond lets one second pass on the site */
     public FunctionTest(Ems ems, Tools tools, Hands hands, Runnable oneSecond) {
+        this(ems, tools, hands, oneSecond, what -> { });
+    }
+
+    /** @param progress hears what is being done now */
+    FunctionTest(Ems ems, Tools tools, Hands hands, Runnable oneSecond, Consumer<String> progress) {
+        this.progress = progress;
         this.ems = ems;
         this.tools = tools;
         this.hands = hands;
@@ -81,6 +89,7 @@ public final class FunctionTest {
     }
 
     private boolean start() {
+        progress.accept(NAMES.get("T01"));
         ems.power(25);
         List<Integer> contactors = new ArrayList<>();
         double difference = Double.NaN;
@@ -108,6 +117,7 @@ public final class FunctionTest {
     }
 
     private void steps() {
+        progress.accept(NAMES.get("T02"));
         steepest = 0;
         boolean good = true;
         List<String> seen = new ArrayList<>();
@@ -124,6 +134,7 @@ public final class FunctionTest {
     }
 
     private void stop() {
+        progress.accept(NAMES.get("T04"));
         ems.rest();
         double ampsBefore = 0;
         int seconds = 0;
@@ -199,7 +210,7 @@ public final class FunctionTest {
             return;
         }
         Limit top = untilItStops(true);
-        put("T11", top.byItself, "încărcarea se oprește singură la " + number(Plant.SOC_MAX) + "%", top.text, "limitele trimise de BMS și ascultarea lor în invertor");
+        put("T11", top.byItself, "încărcarea se oprește singură, cel târziu la " + number(Plant.SOC_MAX) + "%", top.text, "limitele trimise de BMS și ascultarea lor în invertor");
         rest();
         for (int i = 0; i < 20 * 60 / 5; i++) {
             quickly(5);
@@ -209,7 +220,7 @@ public final class FunctionTest {
             return;
         }
         Limit bottom = untilItStops(false);
-        put("T12", bottom.byItself, "descărcarea se oprește singură la " + number(Plant.SOC_MIN) + "%", bottom.text, "limitele trimise de BMS și ascultarea lor în invertor");
+        put("T12", bottom.byItself, "descărcarea se oprește singură, cel târziu la " + number(Plant.SOC_MIN) + "%", bottom.text, "limitele trimise de BMS și ascultarea lor în invertor");
         double taken = batteryKwh;
         double given = inverterKwh;
         boolean weak = bottom.averageCell - bottom.weakestVolt > 0.1;
@@ -288,6 +299,13 @@ public final class FunctionTest {
 
     /** Brings the site to this power. When that does not work, the test cannot say anything. */
     private boolean running(String test, double kw, boolean count) {
+        progress.accept(switch (test) {
+            case "T07" -> "Butonul roșu";
+            case "T11" -> "Încărcare completă";
+            case "T12" -> "Descărcare completă";
+            case "T16" -> "Încărcare completă, pentru randament";
+            default -> NAMES.get(test);
+        });
         if (count) {
             batteryKwh = 0;
             inverterKwh = 0;

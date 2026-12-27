@@ -9,6 +9,7 @@ import dev.besslab.sim.Fault;
 import dev.besslab.sim.SimTools;
 import dev.besslab.sim.Site;
 import java.util.Random;
+import java.util.function.Consumer;
 
 /**
  * One site with a secret. It builds the site, hides the fault in it and lets the test program work. The program gets only the
@@ -20,6 +21,11 @@ import java.util.Random;
 public record HiddenCase(String id, double size, long seed) {
 
     public Commissioning.Report examine() throws Exception {
+        return examine(site -> { }, what -> { });
+    }
+
+    /** @param watch sees the site after each second; @param progress hears what is being done now */
+    public Commissioning.Report examine(Consumer<Site> watch, Consumer<String> progress) throws Exception {
         Random random = new Random(seed);
         double ambient = switch (id) {
             case "S01" -> 5;
@@ -39,7 +45,10 @@ public record HiddenCase(String id, double size, long seed) {
             hide(site, server);
             try (Ems ems = new Ems("127.0.0.1", ports[0], ports[1], ports[2])) {
                 SimTools person = new SimTools(site, seed + 1);
-                return Commissioning.run(ems, person, person, () -> server.step(1));
+                return Commissioning.run(ems, person, person, () -> {
+                    server.step(1);
+                    watch.accept(site);
+                }, progress);
             }
         }
     }

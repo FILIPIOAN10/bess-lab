@@ -1,0 +1,139 @@
+package dev.besslab.page;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import dev.besslab.plan.Table;
+import dev.besslab.score.HiddenCase;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.concurrent.Executors;
+
+/** The page: choose what is hidden, watch the commissioning, read the result. Only for this computer. */
+public final class PageApp implements AutoCloseable {
+
+    public static final int PORT = 8096;
+    private static final String SURPRISE = "surpriza";
+    private static final String HEALTHY = "S00";
+
+    private final ObjectMapper json = new ObjectMapper();
+    private final Map<String, String> names = new LinkedHashMap<>();
+    private final HttpServer server;
+    private final Random random = new Random();
+    private Run run;
+
+    PageApp(int port) throws IOException {
+        names.put(HEALTHY, "Nimic: instalația este sănătoasă");
+        Table.read("answers/defects.csv").forEach(row -> names.put(row.get("id"), row.get("name")));
+        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
+        server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        server.createContext("/", this::answer);
+        server.start();
+    }
+
+    public static void main(String[] args) throws IOException {
+        new PageApp(PORT);
+        System.out.println("Deschide http://localhost:" + PORT + "  (oprire: Ctrl+C)");
+    }
+
+    private void answer(HttpExchange exchange) throws IOException {
+        try (exchange) {
+            String host = exchange.getRequestHeaders().getFirst("Host");
+            if (host == null || !host.matches("(localhost|127\\.0\\.0\\.1)(:\\d+)?")) {
+                send(exchange, 403, "text/plain", "Only for this computer");
+                return;
+            }
+            String path = exchange.getRequestURI().getPath();
+            if (exchange.getRequestMethod().equals("POST")) {
+                // Another web page cannot send this header without asking first, and nobody answers yes.
+                if (exchange.getRequestHeaders().getFirst("X-Bess-Lab") == null) {
+                    send(exchange, 403, "text/plain", "Only from the page itself");
+                } else if (path.equals("/start")) {
+                    start(exchange);
+                } else if (path.equals("/arata") && current() != null) {
+                    current().reveal();
+                    state(exchange);
+                } else {
+                    send(exchange, 404, "text/plain", "Nothing here");
+                }
+                return;
+            }
+            switch (path) {
+                case "/" -> page(exchange);
+                case "/alegeri" -> send(exchange, 200, "application/json", json.writeValueAsString(names));
+                case "/stare" -> state(exchange);
+                case "/raport.pdf" -> report(exchange);
+                default -> send(exchange, 404, "text/plain", "Nothing here");
+            }
+        }
+    }
+
+    private void start(HttpExchange exchange) throws IOException {
+        String wish = String.valueOf(exchange.getRequestURI().getQuery());
+        List<String> ids = new ArrayList<>(names.keySet());
+        String id = wish.equals(SURPRISE) ? ids.get(random.nextInt(ids.size())) : wish;
+        if (!names.containsKey(id)) {
+            send(exchange, 400, "text/plain", "No such choice");
+            return;
+        }
+        synchronized (this) {
+            if (run != null && !run.finished()) {
+                send(exchange, 409, "text/plain", "One is still running");
+                return;
+            }
+            run = new Run(new HiddenCase(id, Double.NaN, random.nextInt(1_000_000)));
+            run.start();
+        }
+        send(exchange, 200, "application/json", "{}");
+    }
+
+    private void state(HttpExchange exchange) throws IOException {
+        send(exchange, 200, "application/json", json.writeValueAsString(current() == null ? Map.of() : current().state(names)));
+    }
+
+    private void report(HttpExchange exchange) throws IOException {
+        if (current() == null || current().report() == null) {
+            send(exchange, 404, "text/plain", "No report yet");
+            return;
+        }
+        exchange.getResponseHeaders().set("Content-Disposition", "attachment; filename=\"raport-de-probe.pdf\"");
+        send(exchange, 200, "application/pdf", Report.pdf(current().report(), LocalDate.now()));
+    }
+
+    private void page(HttpExchange exchange) throws IOException {
+        try (InputStream page = PageApp.class.getResourceAsStream("/page.html")) {
+            exchange.getResponseHeaders().set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; frame-ancestors 'none'");
+            send(exchange, 200, "text/html", page.readAllBytes());
+        }
+    }
+
+    private synchronized Run current() {
+        return run;
+    }
+
+    private static void send(HttpExchange exchange, int status, String type, String text) throws IOException {
+        send(exchange, status, type, text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void send(HttpExchange exchange, int status, String type, byte[] body) throws IOException {
+        exchange.getResponseHeaders().set("Content-Type", type.equals("application/pdf") ? type : type + "; charset=utf-8");
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+        exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+        exchange.sendResponseHeaders(status, body.length);
+        exchange.getResponseBody().write(body);
+    }
+
+    @Override
+    public void close() {
+        server.stop(0);
+    }
+}

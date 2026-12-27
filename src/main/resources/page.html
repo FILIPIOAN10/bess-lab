@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BESS-Lab: proba unei baterii simulate</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: light; --ink: #191919; --quiet: #5f5f5f; --line: #dedede; --blue: #257de0; --good: #1a7f37; --bad: #c62828 }
+  * { box-sizing: border-box }
+  body { margin: 0 auto; max-width: 1040px; padding: 28px 20px 60px; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #fff }
+  h1 { font-size: 26px; margin: 0 } h2 { font-size: 18px; margin: 32px 0 8px }
+  p { margin: 4px 0 } .quiet { color: var(--quiet) }
+  form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 22px 0 }
+  label { display: grid; gap: 4px; font-size: 14px; color: var(--quiet) }
+  select, button, .button { font: inherit; min-height: 42px; padding: 8px 14px; border: 1px solid #9a9a9a; border-radius: 6px; background: #fff; color: var(--ink) }
+  select { min-width: min(380px, 80vw) }
+  button { cursor: pointer } button.main { background: #1b62b5; border-color: #1b62b5; color: #fff }
+  button:disabled { opacity: .55; cursor: default } .button { display: inline-block; text-decoration: none }
+  :focus-visible { outline: 3px solid #8ab8ee; outline-offset: 2px }
+  .way { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px }
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px }
+  .box b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums }
+  .chart { position: relative } svg { display: block; width: 100%; height: auto }
+  .result { border-left: 5px solid var(--good); padding: 8px 16px; margin: 28px 0 12px; font-size: 20px } .result.bad { border-color: var(--bad) }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0 }
+  .wide { overflow-x: auto } table { border-collapse: collapse; width: 100% } th { text-align: left; font-weight: 400; color: var(--quiet) }
+  td, th { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top }
+  .PASSED { color: var(--good) } .FAILED { color: var(--bad); font-weight: 600 }
+  [hidden] { display: none !important }
+  @media (max-width: 640px) { .way { grid-template-columns: 1fr 1fr } }
+</style>
+</head>
+<body>
+<h1>Proba unei baterii simulate</h1>
+<p class="quiet">100 kW / 200 kWh. Ascunzi un defect, iar programul de test îl caută fără să știe care este.</p>
+
+<form id="form">
+  <label>Ce ascundem în instalație
+    <select id="choice"><option value="surpriza">Surpriză: nu știu nici eu</option></select>
+  </label>
+  <button class="main" id="start">Începe proba</button>
+</form>
+<p id="message" role="status" aria-live="polite"></p>
+
+<section id="result" hidden>
+  <div class="result" id="verdict"></div>
+  <p id="signals"></p>
+  <div class="wide" id="problems"></div>
+  <div class="buttons">
+    <button id="reveal">Arată ce era ascuns</button>
+    <a class="button" href="/raport.pdf">Descarcă raportul PDF</a>
+  </div>
+  <p id="secret" role="status" aria-live="polite"></p>
+  <h2>Testele de funcționare</h2>
+  <div class="wide"><table><thead><tr><th>Test</th><th>Măsurat</th><th>Rezultat</th></tr></thead><tbody id="checks"></tbody></table></div>
+</section>
+
+<section id="live" hidden>
+  <h2 id="liveTitle">Ce se întâmplă acum</h2>
+  <div class="way">
+    <div class="box">Contor<b id="meter">–</b><span class="quiet" id="meterState"></span></div>
+    <div class="box">Invertor<b id="inverter">–</b><span class="quiet" id="inverterState"></span></div>
+    <div class="box">Baterie<b id="soc">–</b><span class="quiet" id="batteryState"></span></div>
+    <div class="box">Timp simulat<b id="time">–</b><span class="quiet">de la început</span></div>
+  </div>
+  <h2>Puterea, kW</h2>
+  <p class="quiet">Peste zero dă în rețea, sub zero se încarcă.</p>
+  <div class="chart" id="power"></div>
+  <h2>Nivelul bateriei, %</h2>
+  <div class="chart" id="level"></div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id)
+const number = (value, digits = 1) => { const text = value.toFixed(digits); return (Number(text) === 0 ? text.replace('-', '') : text).replace('.', ',').replace('-', '−') }
+const INVERTER = {OFF: 'oprit', STARTING: 'pornește', RUNNING: 'merge', SHUTTING_DOWN: 'se oprește', FAULT: 'oprit de o alarmă'}
+const BATTERY = {DISCONNECTED: 'deconectată', INITIALIZING: 'preîncărcare', CONNECTED: 'conectată', FAULT: 'oprită de o alarmă'}
+const STATUS = {PASSED: '✓ trecut', FAILED: '✗ picat', NOT_TESTED: 'netestat'}
+let timer
+
+const post = path => fetch(path, {method: 'POST', headers: {'X-Bess-Lab': '1'}})
+
+fetch('/alegeri').then(answer => answer.json()).then(names => {
+  for (const [id, name] of Object.entries(names)) $('choice').add(new Option(id === 'S00' ? name : id + ': ' + name, id))
+})
+
+$('form').addEventListener('submit', async event => {
+  event.preventDefault()
+  $('start').disabled = true
+  $('result').hidden = true
+  const answer = await post('/start?' + $('choice').value)
+  if (!answer.ok) { $('message').textContent = 'Nu am putut porni. O probă poate fi încă în lucru.'; $('start').disabled = false }
+  look()
+})
+
+$('reveal').addEventListener('click', async () => {
+  const state = await (await post('/arata')).json()
+  $('secret').textContent = 'Era ascuns: ' + state.secret
+})
+
+async function look() {
+  clearTimeout(timer)
+  try {
+    const state = await (await fetch('/stare')).json()
+    if (!state.steps) return
+    show(state)
+    if (!state.finished) timer = setTimeout(look, 400)
+  } catch {
+    $('message').textContent = 'Programul nu mai răspunde. Pornește-l din nou și reîncarcă pagina.'
+    $('start').disabled = false
+  }
+}
+
+function show(state) {
+  $('live').hidden = false
+  $('start').disabled = !state.finished
+  $('message').textContent = state.failure ?? (state.finished ? 'Proba s-a terminat.' : 'Acum: ' + (state.steps.at(-1) ?? 'pornire') + '…')
+  if (state.now.inverter) {
+    $('meter').textContent = number(state.now.meterKw) + ' kW'
+    $('meterState').textContent = state.now.meterKw < 0 ? 'ia din rețea' : 'dă în rețea'
+    $('liveTitle').textContent = state.finished ? 'Cum a decurs' : 'Ce se întâmplă acum'
+    $('inverter').textContent = number(state.now.inverterKw) + ' kW'
+    $('inverterState').textContent = INVERTER[state.now.inverter]
+    $('soc').textContent = number(state.now.soc) + ' %'
+    $('batteryState').textContent = BATTERY[state.now.battery]
+    $('time').textContent = number(state.now.hours) + ' ore'
+  }
+  draw($('power'), state.points, 'kw', -100, 100, [100, 0, -100], 'kW')
+  draw($('level'), state.points, 'soc', 0, 100, [100, 50, 0], '%')
+  if (state.finished && state.checks) finish(state)
+}
+
+function finish(state) {
+  $('result').hidden = false
+  const open = state.checks.filter(one => one.status === 'NOT_TESTED').length
+  const count = state.problems.length
+  $('verdict').className = 'result' + (count || open ? ' bad' : '')
+  $('verdict').textContent = count ? (count === 1 ? 'Nu trece: o verificare picată' : `Nu trece: ${count} verificări picate`) : open ? 'Nu se poate spune: unele teste nu s-au putut face' : 'Trece: nicio problemă găsită'
+  $('signals').textContent = `Semnale în regulă: ${state.signals.OK ?? 0}. Greșite: ${state.signals.WRONG ?? 0}. Comenzi sau netestate: ${state.signals.OTHER ?? 0}.`
+  $('problems').replaceChildren(...(count ? [table(state.problems.map(one => [one.where, one.text]))] : []))
+  $('secret').textContent = state.secret ? 'Era ascuns: ' + state.secret : ''
+  $('checks').replaceChildren(...state.checks.map(one => {
+    const line = row([one.id + ' ' + one.name, one.measured, STATUS[one.status]])
+    line.lastChild.className = one.status
+    return line
+  }))
+}
+
+function table(rows) {
+  const element = document.createElement('table')
+  element.append(...rows.map(row))
+  return element
+}
+
+function row(cells) {
+  const line = document.createElement('tr')
+  for (const cell of cells) line.insertCell().textContent = cell
+  return line
+}
+
+// One line in one colour; the value under the mouse is written next to it.
+function draw(place, points, key, low, high, marks, unit) {
+  const W = 1000, H = 170, left = 46, right = 12, top = 12, bottom = 26
+  const end = Math.max(1, points.at(-1)?.hours ?? 1)
+  const x = hours => left + hours / end * (W - left - right)
+  const y = value => top + (high - value) / (high - low) * (H - top - bottom)
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${key === 'kw' ? 'Puterea' : 'Nivelul bateriei'} în timp" font-size="13" fill="#5f5f5f">`
+  for (const mark of marks) svg += `<line x1="${left}" x2="${W - right}" y1="${y(mark)}" y2="${y(mark)}" stroke="#e7e7e7"/><text x="${left - 8}" y="${y(mark) + 4}" text-anchor="end">${number(mark, 0)}</text>`
+  for (let hour = 0; hour <= end; hour++) svg += `<text x="${x(hour)}" y="${H - 6}" text-anchor="middle">${hour} h</text>`
+  svg += `<polyline fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" points="${points.map(one => x(one.hours).toFixed(1) + ',' + y(one[key]).toFixed(1)).join(' ')}"/>`
+  svg += '<g class="hover" hidden><line y1="12" y2="144" stroke="#9a9a9a"/><circle r="5" fill="#257de0" stroke="#fff" stroke-width="2"/><text fill="#191919" font-size="15" y="24"></text></g></svg>'
+  place.innerHTML = svg
+  const hover = place.querySelector('.hover')
+  place.onpointermove = event => {
+    if (!points.length) return
+    const box = place.getBoundingClientRect()
+    const hours = ((event.clientX - box.left) / box.width * W - left) / (W - left - right) * end
+    const near = points.reduce((best, one) => Math.abs(one.hours - hours) < Math.abs(best.hours - hours) ? one : best)
+    const [line, dot, text] = hover.children
+    line.setAttribute('x1', x(near.hours)); line.setAttribute('x2', x(near.hours))
+    dot.setAttribute('cx', x(near.hours)); dot.setAttribute('cy', y(near[key]))
+    const flip = x(near.hours) > W - 200
+    text.setAttribute('x', x(near.hours) + (flip ? -10 : 10)); text.setAttribute('text-anchor', flip ? 'end' : 'start')
+    text.textContent = `${number(near[key])} ${unit}, la ${number(near.hours, 2)} ore`
+    hover.removeAttribute('hidden')
+  }
+  place.onpointerleave = () => hover.setAttribute('hidden', '')
+}
+
+look()
+</script>
+</body>
+</html>

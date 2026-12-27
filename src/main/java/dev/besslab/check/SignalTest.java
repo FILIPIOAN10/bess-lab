@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Checks every signal against the instruments of a person, in four situations: at rest, at full power into the grid, the same
@@ -43,6 +44,7 @@ public final class SignalTest {
     private final Ems ems;
     private final Tools tools;
     private final Runnable oneSecond;
+    private final Consumer<String> progress;
     private final Map<String, List<Pair>> pairs = new LinkedHashMap<>();
     private final List<String> notes = new ArrayList<>();
     private double takenAh;
@@ -50,6 +52,12 @@ public final class SignalTest {
 
     /** @param oneSecond lets one second pass on the site */
     public SignalTest(Ems ems, Tools tools, Runnable oneSecond) {
+        this(ems, tools, oneSecond, what -> { });
+    }
+
+    /** @param progress hears what is being done now */
+    SignalTest(Ems ems, Tools tools, Runnable oneSecond, Consumer<String> progress) {
+        this.progress = progress;
         this.ems = ems;
         this.tools = tools;
         this.oneSecond = oneSecond;
@@ -57,6 +65,7 @@ public final class SignalTest {
     }
 
     public Result run() {
+        progress.accept("Semnale: oprit");
         ems.rest();
         pass(SECONDS_TO_AVERAGE);
         compare("oprit", 0);
@@ -70,6 +79,7 @@ public final class SignalTest {
 
     /** @return false when the site did not go there; what was measured until then still counts */
     private boolean goTo(String what, double kw, int wait) {
+        progress.accept("Semnale: " + what);
         ems.power(kw);
         pass(wait);
         if (!ems.problem().isEmpty() || tools.contactorsClosed() != 3) {

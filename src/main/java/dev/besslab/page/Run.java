@@ -1,0 +1,93 @@
+package dev.besslab.page;
+
+import dev.besslab.check.Commissioning;
+import dev.besslab.check.Finding;
+import dev.besslab.score.HiddenCase;
+import dev.besslab.sim.Site;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+
+/** One commissioning that somebody watches on the page. What is hidden stays hidden until they ask. */
+final class Run {
+
+    /** One point of the drawing, every half a minute of simulated time. */
+    record Point(double hours, double kw, double soc) {}
+
+    private static final int SECONDS_BETWEEN_POINTS = 30;
+
+    private final HiddenCase secret;
+    private final List<Point> points = new ArrayList<>();
+    private final List<String> steps = new ArrayList<>();
+    private Map<String, Object> now = Map.of();
+    private int seconds;
+    private Commissioning.Report report;
+    private String failure;
+    private boolean revealed;
+
+    Run(HiddenCase secret) {
+        this.secret = secret;
+    }
+
+    void start() {
+        Thread.ofPlatform().daemon().name("commissioning").start(() -> {
+            try {
+                Commissioning.Report done = secret.examine(this::watch, this::step);
+                synchronized (this) {
+                    report = done;
+                }
+            } catch (Exception e) {
+                synchronized (this) {
+                    failure = "Testul s-a oprit: " + e.getClass().getSimpleName();
+                }
+            }
+        });
+    }
+
+    private synchronized void watch(Site site) {
+        double kw = site.cabinet().gridKw();
+        double soc = site.cabinet().battery().soc();
+        now = Map.of("inverterKw", kw, "meterKw", site.meterKw(), "soc", soc, "inverter", site.inverter().state().name(), "battery", site.cabinet().bms().state().name(),
+                "hours", seconds / 3600.0);
+        if (seconds++ % SECONDS_BETWEEN_POINTS == 0) {
+            points.add(new Point(Math.round(seconds / 3.6) / 1000.0, Math.round(kw * 10) / 10.0, Math.round(soc * 10) / 10.0));
+        }
+    }
+
+    private synchronized void step(String what) {
+        steps.add(what);
+    }
+
+    synchronized boolean finished() {
+        return report != null || failure != null;
+    }
+
+    synchronized Commissioning.Report report() {
+        return report;
+    }
+
+    /** Opens the answer, but only when the test program has finished. */
+    synchronized void reveal() {
+        revealed = finished();
+    }
+
+    /** What the page may know now. */
+    synchronized Map<String, Object> state(Map<String, String> names) {
+        Map<String, Object> state = new TreeMap<>(Map.of("now", now, "points", List.copyOf(points), "steps", List.copyOf(steps), "finished", finished()));
+        if (failure != null) {
+            state.put("failure", failure);
+        }
+        if (report != null) {
+            state.put("problems", report.problems().stream().map(one -> Map.of("where", one.where(), "text", Report.describe(one))).toList());
+            state.put("checks", report.checks().stream().map(one -> Map.of("id", one.id(), "name", one.name(), "status", one.status().name(), "measured", one.measured())).toList());
+            state.put("signals", report.signals().findings().stream().collect(Collectors.groupingBy(one -> one.kind() == Finding.Kind.OK ? "OK"
+                    : one.wrong() ? "WRONG" : "OTHER", Collectors.counting())));
+        }
+        if (revealed) {
+            state.put("secret", names.get(secret.id()));
+        }
+        return state;
+    }
+}
