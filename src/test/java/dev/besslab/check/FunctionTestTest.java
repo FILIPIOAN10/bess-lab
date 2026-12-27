@@ -3,7 +3,7 @@ package dev.besslab.check;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import dev.besslab.Ports;
+import dev.besslab.modbus.Ports;
 import dev.besslab.check.Check.Status;
 import dev.besslab.ems.Ems;
 import dev.besslab.modbus.SiteServer;
@@ -41,7 +41,7 @@ class FunctionTestTest {
     }
 
     static Stream<Arguments> faultySites() {
-        return Stream.of(arguments(Fault.PRECHARGE_SKIPPED, "T01"), arguments(Fault.POWER_LIMIT_80, "T02"), arguments(Fault.NO_RAMP, "T03"),
+        return Stream.of(arguments(Fault.PRECHARGE_SKIPPED, "T01"), arguments(Fault.POWER_LIMIT, "T02"), arguments(Fault.NO_RAMP, "T03"),
                 arguments(Fault.ACCEPTS_TOO_MUCH, "T05"), arguments(Fault.CONTACTORS_STUCK, "T04 T08"), arguments(Fault.IGNORES_SILENCE, "T06"),
                 arguments(Fault.BUTTON_WIRE_MISSING, "T08"), arguments(Fault.RESTARTS_ALONE, "T10"), arguments(Fault.IGNORES_LIMITS, "T11 T12"),
                 arguments(Fault.WEAK_CELL, "T13"), arguments(Fault.FAN_OFF, "T14"), arguments(Fault.LOOSE_CABLE, "T15"), arguments(Fault.HIGH_LOSSES, "T16"));

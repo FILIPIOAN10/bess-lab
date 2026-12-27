@@ -85,13 +85,13 @@ public final class Inverter {
         silence = 0;
     }
 
-    void inject(Fault fault) {
+    void inject(Fault fault, double size) {
         switch (fault) {
-            case POWER_LIMIT_80 -> givesKw = 80;
+            case POWER_LIMIT -> givesKw = size;
             case NO_RAMP -> kwPerSecond = 10_000;
             case ACCEPTS_TOO_MUCH -> acceptsKw = 150;
             case IGNORES_SILENCE -> noticesSilence = false;
-            case LOOSE_CABLE -> cableOhm = Plant.CABLE_OHM + 0.040;
+            case LOOSE_CABLE -> cableOhm = Plant.CABLE_OHM + size;
             default -> { }
         }
     }

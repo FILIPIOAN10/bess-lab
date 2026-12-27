@@ -2,7 +2,7 @@ package dev.besslab.check;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.besslab.Ports;
+import dev.besslab.modbus.Ports;
 import dev.besslab.check.Finding.Kind;
 import dev.besslab.ems.Ems;
 import dev.besslab.modbus.SiteServer;
@@ -114,7 +114,7 @@ class SignalTestTest {
     void theTestProgramKnowsNeitherTheAnswersNorTheSimulator() throws IOException {
         try (Stream<Path> files = Files.walk(Path.of("src/main/java/dev/besslab/check"))) {
             for (Path file : files.filter(Files::isRegularFile).toList()) {
-                assertThat(Files.readString(file)).as(file.toString()).doesNotContain("answers").doesNotContain("besslab.sim").doesNotContain("besslab.modbus");
+                assertThat(Files.readString(file)).as(file.toString()).doesNotContain("answers").doesNotContain("besslab.sim").doesNotContain("besslab.modbus").doesNotContain("besslab.score");
             }
         }
     }

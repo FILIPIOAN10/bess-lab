@@ -23,7 +23,7 @@ public final class Battery {
     private final double[] rest = new double[Plant.CELLS];
     private double takenAh;
     private double amps;
-    private boolean fan = true;
+    private double kelvinPerWatt = Plant.KELVIN_PER_WATT_FAN;
 
     /** @param soc how full, in percent, at most 98 */
     public Battery(double soc, double celsius) {
@@ -41,7 +41,12 @@ public final class Battery {
     }
 
     public void fan(boolean on) {
-        fan = on;
+        kelvinPerWatt = on ? Plant.KELVIN_PER_WATT_FAN : Plant.KELVIN_PER_WATT_NO_FAN;
+    }
+
+    /** A weak fan: 2 means that the heat leaves half as well. Without any fan it is 10. */
+    void cooling(double timesWorse) {
+        kelvinPerWatt = Plant.KELVIN_PER_WATT_FAN * timesWorse;
     }
 
     /** Lets the battery give this power (minus: take it) for some seconds. */
@@ -52,8 +57,8 @@ public final class Battery {
         double wattPerModule = amps * amps * Plant.CELL_OHM * Plant.CELLS / Plant.MODULES;
         double joulePerKelvin = Plant.CELL_KG * Plant.JOULE_PER_KG_K * Plant.CELLS / Plant.MODULES;
         for (int module = 0; module < celsius.length; module++) {
-            double kelvinPerWatt = (fan ? Plant.KELVIN_PER_WATT_FAN : Plant.KELVIN_PER_WATT_NO_FAN) * Plant.MODULES * LESS_AIR[module];
-            celsius[module] += (wattPerModule - (celsius[module] - ambient) / kelvinPerWatt) * seconds / joulePerKelvin;
+            double here = kelvinPerWatt * Plant.MODULES * LESS_AIR[module];
+            celsius[module] += (wattPerModule - (celsius[module] - ambient) / here) * seconds / joulePerKelvin;
         }
     }
 

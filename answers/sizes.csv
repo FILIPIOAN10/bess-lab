@@ -1,0 +1,6 @@
+id;unit;sizes;meaning
+D05;A;1 1.4 1.8 3;Senzor de curent decalat cu
+D06;kW;99.5 98.5 95 90;Putere limitată la
+D10;%;96 94 92 90;Celulă slabă, capacitate rămasă
+D11;ori;1.2 1.5 2 4;Ventilator slab, răcire mai proastă de
+D12;mΩ;4 8 12 20;Clemă slăbită, rezistență în plus

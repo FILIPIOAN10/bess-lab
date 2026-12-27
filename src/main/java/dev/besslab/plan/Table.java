@@ -9,11 +9,11 @@ import java.util.List;
 import java.util.Map;
 
 /** The files with a semicolon between the values. */
-final class Table {
+public final class Table {
 
     private Table() {}
 
-    static List<Map<String, String>> read(String file) {
+    public static List<Map<String, String>> read(String file) {
         CsvSchema schema = CsvSchema.emptySchema().withHeader().withColumnSeparator(';').withoutQuoteChar();
         try (var rows = new CsvMapper().readerForMapOf(String.class).with(schema).<Map<String, String>>readValues(Path.of(file).toFile())) {
             return rows.readAll();

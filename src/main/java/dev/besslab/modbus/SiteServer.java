@@ -22,6 +22,10 @@ public final class SiteServer implements AutoCloseable {
     private final Device[] devices;
     private final Random noise;
     private final Map<String, DoubleUnaryOperator> wrong = new HashMap<>();
+    /** What the meter believes: 1 is right, -1 mounted the wrong way round, 0.5 a wrong ratio. */
+    private double currentTransformer = 1;
+    private double exportedKwh;
+    private double importedKwh;
 
     /** @param seed the same seed gives the same small measuring errors */
     public SiteServer(Site site, int bmsPort, int pcsPort, int meterPort, long seed) throws Exception {
@@ -45,10 +49,20 @@ public final class SiteServer implements AutoCloseable {
         bank(Signal.byId(id)).announceScale(Signal.byId(id).name(), scale);
     }
 
+    public void currentTransformer(double factor) {
+        synchronized (site) {
+            currentTransformer = factor;
+            publish();
+        }
+    }
+
     /** Lets time pass and shows the new values. */
     public void step(double seconds) {
         synchronized (site) {
             site.step(seconds);
+            double seen = site.meterKw() * currentTransformer;
+            exportedKwh += Math.max(0, seen) * seconds / 3600;
+            importedKwh += Math.max(0, -seen) * seconds / 3600;
             publish();
         }
     }
@@ -206,16 +220,16 @@ public final class SiteServer implements AutoCloseable {
         exact("P16", site.secondsAlive());
         pcs.set("701.St", inverter.state() == Inverter.State.RUNNING ? 1 : 0);
 
-        double meterKw = site.meterKw();
+        double meterKw = site.meterKw() * currentTransformer;
         measured("M01", meterKw * 1000);
         measured("M02", meterKw * 1000 / 3);
         measured("M03", meterKw * 1000 / 3);
         measured("M04", meterKw * 1000 / 3);
         measured("M05", volt / Math.sqrt(3));
-        measured("M06", site.meterAmps());
+        measured("M06", site.meterAmps() * Math.abs(currentTransformer));
         measured("M07", site.gridHz());
-        exact("M08", site.exportedKwh() * 1000);
-        exact("M09", site.importedKwh() * 1000);
+        exact("M08", exportedKwh * 1000);
+        exact("M09", importedKwh * 1000);
     }
 
     /** The bits of SunSpec, model 802. */

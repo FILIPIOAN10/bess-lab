@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 import com.digitalpetri.modbus.exceptions.ModbusResponseException;
-import dev.besslab.Ports;
+import dev.besslab.modbus.Ports;
 import dev.besslab.modbus.SiteServer;
 import dev.besslab.plan.Signal;
 import dev.besslab.sim.Battery;

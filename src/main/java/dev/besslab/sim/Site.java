@@ -23,16 +23,20 @@ public final class Site {
         cabinet = new Cabinet(battery, ambient, new Bms());
     }
 
-    public synchronized void inject(Fault fault) {
+    public void inject(Fault fault) {
+        inject(fault, fault.usual);
+    }
+
+    public synchronized void inject(Fault fault, double size) {
         faults.add(fault);
-        inverter.inject(fault);
+        inverter.inject(fault, size);
         cabinet.bms().inject(fault);
         switch (fault) {
             case ACCEPTS_TOO_MUCH -> cabinet.mostKw(150);
             case IGNORES_LIMITS -> cabinet.disobedient();
-            case HIGH_LOSSES -> cabinet.efficiency(0.93);
-            case WEAK_CELL -> cabinet.battery().withCell(117, 0.85);
-            case FAN_OFF -> cabinet.battery().fan(false);
+            case HIGH_LOSSES -> cabinet.efficiency(size);
+            case WEAK_CELL -> cabinet.battery().withCell(117, size);
+            case FAN_OFF -> cabinet.battery().cooling(size);
             default -> { }
         }
     }
