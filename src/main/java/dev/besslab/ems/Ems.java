@@ -62,7 +62,7 @@ public final class Ems implements AutoCloseable {
             stopBecause("Nu mai răspunde un aparat: " + e.getMessage());
             values = Map.of();
             try {
-                devices.get("PCS").writePower(0, 1); // blind, so no power
+                devices.get("PCS").writePower(0); // blind, so no power
             } catch (ModbusException gone) {
                 // The inverter does not hear us either. It stops by itself after 10 seconds of silence.
             }
@@ -93,10 +93,10 @@ public final class Ems implements AutoCloseable {
             } else if (battery == BATTERY_ON && inverter == INVERTER_OFF) {
                 devices.get("PCS").write(715, "OpCtl", 1);
             } else if (inverter == INVERTER_RUNNING) {
-                devices.get("PCS").writePower(wishKw * 1000, 1);
+                devices.get("PCS").writePower(wishKw * 1000);
             }
         } else if (inverter == INVERTER_RUNNING || inverter == INVERTER_STARTING) {
-            devices.get("PCS").writePower(0, 1);
+            devices.get("PCS").writePower(0);
             if (Math.abs(value("P01")) < 1000) {
                 devices.get("PCS").write(715, "OpCtl", 0);
             }

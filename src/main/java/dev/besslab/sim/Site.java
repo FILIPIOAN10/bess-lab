@@ -77,6 +77,28 @@ public final class Site {
         return q1 ? gridVolt : 0;
     }
 
+    public double gridHz() {
+        return q1 ? 50 : 0;
+    }
+
+    /** Inside the cabinet of the inverter: warmer than outside, and more so when it works. */
+    public double cabinetTemp() {
+        return cabinet.ambient() + 5 + 15 * Math.abs(cabinet.gridKw()) / Plant.POWER_KW;
+    }
+
+    /** The three phases added up, as SunSpec wants it. */
+    public double inverterAmps() {
+        return amps(cabinet.gridKw());
+    }
+
+    public double meterAmps() {
+        return amps(meterKw());
+    }
+
+    private double amps(double kw) {
+        return gridVolt() == 0 ? 0 : 3 * Math.abs(kw) * 1000 / (Math.sqrt(3) * gridVolt());
+    }
+
     public Cabinet cabinet() {
         return cabinet;
     }

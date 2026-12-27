@@ -7,8 +7,10 @@ import dev.besslab.sim.Battery;
 import dev.besslab.sim.Bms;
 import dev.besslab.sim.Inverter;
 import dev.besslab.sim.Site;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.DoubleUnaryOperator;
 
 /** Shows the simulated site to the outside: three devices on three ports, as the real ones would be at three addresses. */
 public final class SiteServer implements AutoCloseable {
@@ -19,6 +21,7 @@ public final class SiteServer implements AutoCloseable {
     private final RegisterBank meter = new RegisterBank("METER");
     private final Device[] devices;
     private final Random noise;
+    private final Map<String, DoubleUnaryOperator> wrong = new HashMap<>();
 
     /** @param seed the same seed gives the same small measuring errors */
     public SiteServer(Site site, int bmsPort, int pcsPort, int meterPort, long seed) throws Exception {
@@ -27,6 +30,19 @@ public final class SiteServer implements AutoCloseable {
         fixed();
         publish();
         devices = new Device[] {new Device(bms, bmsPort, this::toBms), new Device(pcs, pcsPort, this::toPcs), new Device(meter, meterPort, this::toMeter)};
+    }
+
+    /** Makes one signal wrong: the site stays as it is, only the device tells something else. */
+    public void makeWrong(String id, DoubleUnaryOperator change) {
+        synchronized (site) {
+            wrong.put(id, change);
+            publish();
+        }
+    }
+
+    /** The device tells a wrong scale. All signals that share this scale become wrong with it. */
+    public void announceScale(String id, int scale) {
+        bank(Signal.byId(id)).announceScale(Signal.byId(id).name(), scale);
     }
 
     /** Lets time pass and shows the new values. */
@@ -177,10 +193,10 @@ public final class SiteServer implements AutoCloseable {
 
         measured("P01", kw * 1000);
         measured("P02", 0);
-        measured("P03", volt == 0 ? 0 : totalAmps(kw, volt));
+        measured("P03", site.inverterAmps());
         measured("P04", volt);
-        measured("P05", volt == 0 ? 0 : 50);
-        measured("P06", site.cabinet().ambient() + 5 + 15 * Math.abs(kw) / Plant.POWER_KW);
+        measured("P05", site.gridHz());
+        measured("P06", site.cabinetTemp());
         exact("P07", inverter.state().code);
         exact("P08", inverter.alarms().stream().mapToInt(one -> 1 << one.bit).sum());
         measured("P09", inverter.dcVolt());
@@ -196,14 +212,10 @@ public final class SiteServer implements AutoCloseable {
         measured("M03", meterKw * 1000 / 3);
         measured("M04", meterKw * 1000 / 3);
         measured("M05", volt / Math.sqrt(3));
-        measured("M06", volt == 0 ? 0 : totalAmps(meterKw, volt));
-        measured("M07", volt == 0 ? 0 : 50);
+        measured("M06", site.meterAmps());
+        measured("M07", site.gridHz());
         exact("M08", site.exportedKwh() * 1000);
         exact("M09", site.importedKwh() * 1000);
-    }
-
-    private static double totalAmps(double kw, double volt) {
-        return 3 * Math.abs(kw) * 1000 / (Math.sqrt(3) * volt);
     }
 
     /** The bits of SunSpec, model 802. */
@@ -224,12 +236,12 @@ public final class SiteServer implements AutoCloseable {
     /** Every instrument is a little wrong, here by at most half of its tolerance. */
     private void measured(String id, double value) {
         Signal one = Signal.byId(id);
-        bank(one).set(one.name(), value == 0 && !id.startsWith("B") ? 0 : value + Math.clamp(noise.nextGaussian() / 5, -0.5, 0.5) * one.tolerance());
+        exact(id, value == 0 && !id.startsWith("B") ? 0 : value + Math.clamp(noise.nextGaussian() / 5, -0.5, 0.5) * one.tolerance());
     }
 
     private void exact(String id, double value) {
         Signal one = Signal.byId(id);
-        bank(one).set(one.name(), value);
+        bank(one).set(one.name(), wrong.getOrDefault(id, same -> same).applyAsDouble(value));
     }
 
     private RegisterBank bank(Signal one) {

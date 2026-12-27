@@ -4,6 +4,7 @@ import dev.besslab.plan.RegisterMap;
 import dev.besslab.plan.RegisterMap.Register;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -12,6 +13,7 @@ public final class RegisterBank {
 
     private final RegisterMap map;
     private final byte[] bytes;
+    private final Map<Integer, Short> announced = new HashMap<>();
 
     RegisterBank(String device) {
         map = RegisterMap.of(device);
@@ -28,10 +30,10 @@ public final class RegisterBank {
         Arrays.fill(bytes, bytes.length - 4, bytes.length - 2, (byte) 0xFF); // the end mark, with length 0
     }
 
-    /** Writes a value in its own unit; the scale must be there already. */
+    /** Writes a value in its own unit; the scale must be there already. NaN means that the device does not have it. */
     synchronized void set(String name, double value) {
         Register one = register(name);
-        put(one, Codec.fit(one, value / unit(one)));
+        put(one, Double.isNaN(value) ? Codec.missing(one) : Codec.fit(one, value / unit(one)));
     }
 
     synchronized void text(String name, String text) {
@@ -40,9 +42,24 @@ public final class RegisterBank {
         System.arraycopy(letters, 0, bytes, at(one.address()), letters.length);
     }
 
+    /** From now on the device tells everybody another scale than the one it uses. */
+    synchronized void announceScale(String name, int scale) {
+        announced.put(register(name).scaleAt(), (short) scale);
+    }
+
     /** @return null when an address does not exist */
     synchronized byte[] read(int address, int quantity) {
-        return address < RegisterMap.START || address + quantity > map.end() + 2 ? null : Arrays.copyOfRange(bytes, at(address), at(address + quantity));
+        if (address < RegisterMap.START || address + quantity > map.end() + 2) {
+            return null;
+        }
+        byte[] copy = Arrays.copyOfRange(bytes, at(address), at(address + quantity));
+        announced.forEach((where, scale) -> {
+            if (where >= address && where < address + quantity) {
+                copy[(where - address) * 2] = (byte) (scale >> 8);
+                copy[(where - address) * 2 + 1] = scale.byteValue();
+            }
+        });
+        return copy;
     }
 
     /** What a client wants to write, by name. @return null when it hits something else than whole, writable values */

@@ -130,7 +130,7 @@ class EmsTest {
     void theInverterRefusesWhatItCannotDo() throws Exception {
         running(20);
         try (SunSpecClient pcs = new SunSpecClient("PCS", "127.0.0.1", ports[1]); SunSpecClient bms = new SunSpecClient("BMS", "127.0.0.1", ports[0])) {
-            refused(3, () -> pcs.writePower(150_000, 1));
+            refused(3, () -> pcs.writePower(150_000));
             refused(3, () -> pcs.write(715, "OpCtl", 7));
             refused(2, () -> pcs.write(701, "W", 5));
             refused(6, () -> bms.write(802, "SetOp", 2));

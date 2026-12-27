@@ -25,6 +25,8 @@ public final class SunSpecClient implements AutoCloseable {
     private final ModbusTcpClient client;
     /** Where each model starts on this device. */
     private final Map<Integer, Integer> starts = new HashMap<>();
+    /** The scale of the power command, asked once. */
+    private Integer powerScale;
 
     public SunSpecClient(String device, String host, int port) throws ModbusException {
         map = RegisterMap.of(device);
@@ -91,9 +93,13 @@ public final class SunSpecClient implements AutoCloseable {
     }
 
     /** Switch, unit and power in one message, so that the inverter never sees only half of it. */
-    public void writePower(double watt, int scale) throws ModbusException {
+    public void writePower(double watt) throws ModbusException {
+        if (powerScale == null) {
+            Register scaleRegister = map.get(704, map.nameAt(map.get(704, "WSet").scaleAt()).substring(4));
+            powerScale = (int) Codec.read(scaleRegister, registers(start(704) + scaleRegister.address() - map.get(704, "ID").address(), 1), 0);
+        }
         List<Register> three = List.of(map.get(704, "WSetEna"), map.get(704, "WSetMod"), map.get(704, "WSet"));
-        long[] values = {1, 1, Math.round(watt / Math.pow(10, scale))};
+        long[] values = {1, 1, Math.round(watt / Math.pow(10, powerScale))};
         byte[] bytes = new byte[8];
         for (int i = 0; i < 3; i++) {
             Codec.write(three.get(i), values[i], bytes, (three.get(i).address() - three.get(0).address()) * 2);
