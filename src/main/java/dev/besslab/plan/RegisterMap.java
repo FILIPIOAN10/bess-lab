@@ -41,8 +41,10 @@ public final class RegisterMap {
         end = next;
     }
 
+    private static final Map<String, RegisterMap> READY = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static RegisterMap of(String device) {
-        return new RegisterMap(device);
+        return READY.computeIfAbsent(device, RegisterMap::new);
     }
 
     public Register get(int model, String point) {
@@ -55,6 +57,10 @@ public final class RegisterMap {
 
     public Map<String, Register> all() {
         return Map.copyOf(registers);
+    }
+
+    public String nameAt(int address) {
+        return registers.entrySet().stream().filter(one -> one.getValue().address() == address).findFirst().orElseThrow().getKey();
     }
 
     /** Where the end mark is. */

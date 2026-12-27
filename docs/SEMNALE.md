@@ -53,7 +53,7 @@ ca 505, cu scara 0,1, deci 50,5%. Dacă scara este greșită, valoarea iese de 1
 |---|---|---|---|---|---|---|
 | P01 | 40080 | 701.W | puterea invertorului, plus = dă în rețea | 10 | ± 1000 W | citire |
 | P02 | 40082 | 701.Var | puterea reactivă | 10 | ± 2000 Var | citire |
-| P03 | 40084 | 701.A | curentul spre rețea | 0,1 | ± 2 A | citire |
+| P03 | 40084 | 701.A | curentul total spre rețea, suma celor trei faze | 0,1 | ± 5 A | citire |
 | P04 | 40085 | 701.LLV | tensiunea rețelei între faze | 0,1 | ± 2 V | citire |
 | P05 | 40087 | 701.Hz | frecvența rețelei | 0,001 | ± 0,02 Hz | citire |
 | P06 | 40106 | 701.TmpCab | temperatura din dulapul invertorului | 0,1 | ± 1 °C | citire |

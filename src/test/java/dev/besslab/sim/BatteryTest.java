@@ -185,6 +185,7 @@ class BatteryTest {
         assertThat(cabinet.bms().alarms()).containsExactly(Alarm.OVER_TEMP);
 
         cabinet.bms().reset();
+        cabinet.bms().connectAtOnce();
         cabinet.step(0, 1);
         assertThat(cabinet.bms().closed()).as("still hot, so it opens again").isFalse();
 
@@ -192,6 +193,8 @@ class BatteryTest {
         assertThat(cabinet.battery().hottest()).isLessThan(30);
         assertThat(cabinet.bms().closed()).as("cool, but nobody has looked").isFalse();
         cabinet.bms().reset();
+        assertThat(cabinet.bms().closed()).as("the reset alone connects nothing").isFalse();
+        cabinet.bms().connectAtOnce();
         cabinet.step(50, 1);
         assertThat(cabinet.gridKw()).isEqualTo(50);
     }
@@ -201,7 +204,6 @@ class BatteryTest {
         Cabinet cabinet = new Cabinet(new Battery(50, 25), 25);
         cabinet.step(500, 1);
         assertThat(cabinet.gridKw()).isEqualTo(100);
-        assertThat(cabinet.meterKw()).isEqualTo(99);
     }
 
     @Test

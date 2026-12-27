@@ -3,13 +3,13 @@ package dev.besslab.sim;
 import dev.besslab.plan.Plant;
 
 /**
- * Battery, guard and an inverter that has only its losses so far. Starting, ramps and communication come in stage 2.
- * Plus means: into the grid.
+ * The way of the energy: battery, guard and the losses of the inverter. When it starts and how fast it changes is in
+ * {@link Inverter}. Plus means: into the grid.
  */
 public final class Cabinet {
 
     private final Battery battery;
-    private final Bms bms = new Bms();
+    private final Bms bms;
     private final double ambient;
     private double gridKw;
     private double seconds;
@@ -17,9 +17,16 @@ public final class Cabinet {
     private double inKwh;
     private boolean obeysBms = true;
 
+    /** Connected and ready, for sums about the battery alone. */
     public Cabinet(Battery battery, double ambient) {
+        this(battery, ambient, new Bms());
+        bms.connectAtOnce();
+    }
+
+    Cabinet(Battery battery, double ambient, Bms bms) {
         this.battery = battery;
         this.ambient = ambient;
+        this.bms = bms;
     }
 
     /** An inverter that does not listen to the guard. Only the contactors can stop it. */
@@ -53,9 +60,8 @@ public final class Cabinet {
         return gridKw;
     }
 
-    /** At the meter the fan and the control are missing. */
-    public double meterKw() {
-        return gridKw - Plant.AUXILIARY_KW;
+    public double ambient() {
+        return ambient;
     }
 
     public double hours() {
