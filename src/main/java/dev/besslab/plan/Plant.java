@@ -30,12 +30,12 @@ public final class Plant {
     public static final double DC_FUSE_AMPS = 250;
     public static final double DC_FUSE_VOLT = 1000;
 
-    static final double CELL_OHM = 0.0003;
-    static final double CELL_KG = 5.4;
-    static final double JOULE_PER_KG_K = 1000;
-    static final double KELVIN_PER_WATT_FAN = 0.002;
-    static final double KELVIN_PER_WATT_NO_FAN = 0.020;
-    static final double CABLE_OHM = 0.005;
+    public static final double CELL_OHM = 0.0003;
+    public static final double CELL_KG = 5.4;
+    public static final double JOULE_PER_KG_K = 1000;
+    public static final double KELVIN_PER_WATT_FAN = 0.002;
+    public static final double KELVIN_PER_WATT_NO_FAN = 0.020;
+    public static final double CABLE_OHM = 0.005;
 
     private Plant() {}
 
