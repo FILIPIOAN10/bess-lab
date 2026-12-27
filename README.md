@@ -28,7 +28,7 @@ mvn -q compile exec:java "-Dexec.mainClass=dev.besslab.page.PageApp"
 ```
 
 Open http://localhost:8096, choose what to hide, and start. About six simulated hours pass in some 15 seconds. The page speaks
-Romanian; there is a [five-minute demo](docs/DEMO.md) and a [sample report](docs/raport-exemplu.pdf). It answers only on your own computer.
+Romanian; there is a [user guide](docs/GHID.md), a [five-minute demo](docs/DEMO.md) and a [sample report](docs/raport-exemplu.pdf). It answers only on your own computer.
 
 ## How it works
 
