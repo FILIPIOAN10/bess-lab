@@ -21,7 +21,11 @@ not that they would find any fault on a real site. [All results](docs/ETAPA-5.md
 
 ## Try it
 
-Java 21 and Maven. No key, no database, no cost.
+The simulator, the test program and the exam also run in the browser, inside
+[calculator-proiectant](https://github.com/FILIPIOAN10/calculator-proiectant), under "Probează bateria". It is the same Java code,
+translated to JavaScript by [TeaVM](https://teavm.org); there the EMS reads the registers directly instead of over Modbus TCP.
+
+Here, with the network: Java 21 and Maven. No key, no database, no cost.
 
 ```bash
 mvn -q compile exec:java "-Dexec.mainClass=dev.besslab.page.PageApp"
@@ -78,6 +82,8 @@ mvn test                                                              # all test
 mvn -q compile exec:java "-Dexec.mainClass=dev.besslab.app.ExamApp"   # the exam with 16 hidden cases
 mvn -q compile exec:java "-Dexec.mainClass=dev.besslab.app.SignalApp" "-Dexec.args=M01 semn"      # break one signal
 mvn -q compile exec:java "-Dexec.mainClass=dev.besslab.app.FunctionApp" "-Dexec.args=WEAK_CELL"   # one fault of the site
+mvn -Pweb process-classes                                             # the JavaScript for the browser, in target/web/bess.js
+node src/test/js/exam.mjs                                             # the exam with that JavaScript
 mvn -q compile exec:java                                              # writes docs/SEMNALE.md and docs/DEFECTE.md again
 ```
 

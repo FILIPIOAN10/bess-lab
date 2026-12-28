@@ -4,11 +4,11 @@ import com.digitalpetri.modbus.exceptions.ModbusException;
 import dev.besslab.check.Check.Status;
 import dev.besslab.ems.Ems;
 import dev.besslab.plan.Plant;
+import dev.besslab.plan.Words;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -365,6 +365,6 @@ public final class FunctionTest {
 
     /** Numbers as in Romanian, with a comma. */
     private static String text(String format, Object... values) {
-        return String.format(Locale.forLanguageTag("ro"), format, values).replaceAll("-(0(,0+)?)(?![\\d,])", "$1"); // never "-0,0"
+        return String.format(Words.ROMANIAN, format, values).replaceAll("-(0(,0+)?)(?![\\d,])", "$1"); // never "-0,0"
     }
 }

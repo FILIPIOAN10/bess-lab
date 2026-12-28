@@ -31,13 +31,25 @@ public record HiddenCase(String id, double size, long seed) {
         try (SiteServer server = new SiteServer(site, ports[0], ports[1], ports[2], seed)) {
             hide(site, server);
             try (Ems ems = new Ems("127.0.0.1", ports[0], ports[1], ports[2])) {
-                SimTools person = new SimTools(site, seed + 1);
-                return Commissioning.run(ems, person, person, () -> {
-                    server.step(1);
-                    watch.accept(site);
-                }, progress);
+                return test(site, server, ems, watch, progress);
             }
         }
+    }
+
+    /** The same work, but the test program reaches the registers without a network. For the web page. */
+    public Commissioning.Report examineWithoutNetwork(Consumer<Site> watch, Consumer<String> progress) throws Exception {
+        Site site = site();
+        SiteServer server = new SiteServer(site, seed);
+        hide(site, server);
+        return test(site, server, new Ems(server), watch, progress);
+    }
+
+    private Commissioning.Report test(Site site, SiteServer server, Ems ems, Consumer<Site> watch, Consumer<String> progress) {
+        SimTools person = new SimTools(site, seed + 1);
+        return Commissioning.run(ems, person, person, () -> {
+            server.step(1);
+            watch.accept(site);
+        }, progress);
     }
 
     /** A new site for this case. The fault is not in it yet. */

@@ -16,7 +16,6 @@ public final class Exam {
 
     /** Fixed, so that everybody gets the same exam. */
     public static final long SEED = 2026;
-    private static final int AT_ONCE = Math.clamp(Runtime.getRuntime().availableProcessors() / 2, 1, 8);
 
     public record Done(HiddenCase secret, List<Problem> problems, Marker.Marked marked) {}
 
@@ -39,7 +38,7 @@ public final class Exam {
 
     public static List<Done> run(List<HiddenCase> cases, Progress progress) throws Exception {
         List<List<Problem>> answers = new ArrayList<>();
-        ExecutorService pool = Executors.newFixedThreadPool(AT_ONCE, work -> {
+        ExecutorService pool = Executors.newFixedThreadPool(Math.clamp(Runtime.getRuntime().availableProcessors() / 2, 1, 8), work -> {
             Thread thread = new Thread(work, "exam");
             thread.setDaemon(true);
             return thread;

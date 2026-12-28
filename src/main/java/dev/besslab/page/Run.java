@@ -2,6 +2,7 @@ package dev.besslab.page;
 
 import dev.besslab.check.Commissioning;
 import dev.besslab.check.Finding;
+import dev.besslab.plan.Json;
 import dev.besslab.score.HiddenCase;
 import dev.besslab.score.Marker;
 import dev.besslab.sim.Site;
@@ -9,16 +10,32 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /** One commissioning that somebody watches on the page. What is hidden stays hidden until they ask. */
 final class Run {
 
     /** One point of the drawing, every half a minute of simulated time. */
-    record Point(double hours, double kw, double soc) {}
+    record Point(double hours, double kw, double soc) implements Json.Fields {
+        @Override
+        public Map<String, Object> fields() {
+            return Map.of("hours", hours, "kw", kw, "soc", soc);
+        }
+    }
 
     /** What the test program began to do, and when. */
-    record Step(String text, double hours) {}
+    record Step(String text, double hours) implements Json.Fields {
+        @Override
+        public Map<String, Object> fields() {
+            return Map.of("text", text, "hours", hours);
+        }
+    }
+
+    /** Lets the test program work, over the network or without it. */
+    interface Examiner {
+        Commissioning.Report examine(Consumer<Site> watch, Consumer<String> progress) throws Exception;
+    }
 
     private static final int SECONDS_BETWEEN_POINTS = 30;
 
@@ -36,18 +53,21 @@ final class Run {
     }
 
     void start() {
-        Thread.ofPlatform().daemon().name("commissioning").start(() -> {
-            try {
-                Commissioning.Report done = secret.examine(this::watch, this::step);
-                synchronized (this) {
-                    report = done;
-                }
-            } catch (Exception e) {
-                synchronized (this) {
-                    failure = "Testul s-a oprit: " + e.getClass().getSimpleName();
-                }
+        Thread.ofPlatform().daemon().name("commissioning").start(() -> work(secret::examine));
+    }
+
+    /** Comes back when the test program has finished. */
+    void work(Examiner examiner) {
+        try {
+            Commissioning.Report done = examiner.examine(this::watch, this::step);
+            synchronized (this) {
+                report = done;
             }
-        });
+        } catch (Exception e) {
+            synchronized (this) {
+                failure = "Testul s-a oprit: " + e.getClass().getSimpleName();
+            }
+        }
     }
 
     private synchronized void watch(Site site) {

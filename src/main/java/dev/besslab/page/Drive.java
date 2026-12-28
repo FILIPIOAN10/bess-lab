@@ -7,19 +7,19 @@ import dev.besslab.modbus.SiteServer;
 import dev.besslab.score.HiddenCase;
 import dev.besslab.sim.Battery;
 import dev.besslab.sim.Site;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
 
 /** A site that somebody drives by hand from the page. It stops by itself when nobody looks any more. */
 final class Drive implements AutoCloseable {
 
     private static final int SECONDS_BETWEEN_POINTS = 10;
     private static final int MOST_POINTS = 2000;
-    private static final int PAUSE_MILLIS = 100;
+    static final int PAUSE_MILLIS = 100;
     private static final long NOBODY_LOOKS_MILLIS = 90_000;
 
     private interface Order {
@@ -27,12 +27,13 @@ final class Drive implements AutoCloseable {
     }
 
     private final HiddenCase secret;
-    private final Queue<Order> orders = new ConcurrentLinkedQueue<>();
+    private final Queue<Order> orders = new ArrayDeque<>();
     private final List<Run.Point> points = new ArrayList<>();
     private Map<String, Object> now = Map.of();
     private Map<String, Object> shown = Map.of();
     private int secondsBetween = SECONDS_BETWEEN_POINTS;
     private int seconds;
+    private double owed = 1;
     private String note = "";
     private String failure;
     private boolean pressed;
@@ -66,30 +67,40 @@ final class Drive implements AutoCloseable {
     }
 
     private void drive(Site site, SiteServer server, Ems ems) throws Exception {
-        double owed = 1;
         while (!closed) {
             long began = System.currentTimeMillis();
             if (began - looked > NOBODY_LOOKS_MILLIS) {
                 closed = true;
             }
-            for (Order one = orders.poll(); one != null; one = orders.poll()) {
-                try {
-                    one.on(site, ems);
-                } catch (ModbusException e) {
-                    synchronized (this) {
-                        note = "Aparatul a refuzat comanda";
-                    }
-                }
-            }
-            owed += speed * PAUSE_MILLIS / 1000.0;
-            for (; owed >= 1 && !closed; owed--) {
-                server.step(1);
-                if (computer) {
-                    ems.tick();
-                }
-                watch(site, ems);
-            }
+            pass(site, server, ems);
             Thread.sleep(Math.max(1, PAUSE_MILLIS - (System.currentTimeMillis() - began)));
+        }
+    }
+
+    /** Does what was ordered and lets the time of one pause go by on the site. */
+    void pass(Site site, SiteServer server, Ems ems) throws Exception {
+        for (Order one = next(); one != null; one = next()) {
+            try {
+                one.on(site, ems);
+            } catch (ModbusException e) {
+                synchronized (this) {
+                    note = "Aparatul a refuzat comanda";
+                }
+            }
+        }
+        owed += speed * PAUSE_MILLIS / 1000.0;
+        for (; owed >= 1 && !closed; owed--) {
+            server.step(1);
+            if (computer) {
+                ems.tick();
+            }
+            watch(site, ems);
+        }
+    }
+
+    private Order next() {
+        synchronized (orders) {
+            return orders.poll();
         }
     }
 
@@ -183,7 +194,9 @@ final class Drive implements AutoCloseable {
         synchronized (this) {
             note = "";
         }
-        orders.add(order);
+        synchronized (orders) {
+            orders.add(order);
+        }
     }
 
     private synchronized void pressed(boolean yes) {

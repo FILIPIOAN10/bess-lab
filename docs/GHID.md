@@ -3,6 +3,8 @@
 BESS-Lab este un simulator pentru o baterie de 100 kW / 200 kWh și un program care o testează ca la punerea în funcțiune.
 A găsit 12 din 12 defecte ascunse, fără alarme false pe 24 de instalații sănătoase simulate.
 
+**Mai simplu, fără nimic de instalat:** aceeași probă e și în [calculatorul de proiectare](https://github.com/FILIPIOAN10/calculator-proiectant), la „Probează bateria”. Ghidul de mai jos e pentru varianta cu rețea Modbus TCP, pornită din Java.
+
 Tu ascunzi un defect. Programul îl caută fără să știe care este. Sau îl cauți tu.
 
 ## 1. Ce îți trebuie

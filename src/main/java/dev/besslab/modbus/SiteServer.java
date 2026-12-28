@@ -7,19 +7,22 @@ import dev.besslab.sim.Battery;
 import dev.besslab.sim.Bms;
 import dev.besslab.sim.Inverter;
 import dev.besslab.sim.Site;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.function.DoubleUnaryOperator;
 
-/** Shows the simulated site to the outside: three devices on three ports, as the real ones would be at three addresses. */
+/** Shows the simulated site to the outside: three devices, on three ports as the real ones would be, or without a network. */
 public final class SiteServer implements AutoCloseable {
 
     private final Site site;
     private final RegisterBank bms = new RegisterBank("BMS");
     private final RegisterBank pcs = new RegisterBank("PCS");
     private final RegisterBank meter = new RegisterBank("METER");
-    private final Device[] devices;
+    private final Map<String, Device> devices = Map.of("BMS", new Device(bms, this::toBms), "PCS", new Device(pcs, this::toPcs), "METER", new Device(meter, this::toMeter));
+    private final List<AutoCloseable> open = new ArrayList<>();
     private final Random noise;
     private final Map<String, DoubleUnaryOperator> wrong = new HashMap<>();
     /** What the meter believes: 1 is right, -1 mounted the wrong way round, 0.5 a wrong ratio. */
@@ -29,11 +32,23 @@ public final class SiteServer implements AutoCloseable {
 
     /** @param seed the same seed gives the same small measuring errors */
     public SiteServer(Site site, int bmsPort, int pcsPort, int meterPort, long seed) throws Exception {
+        this(site, seed);
+        open.add(new TcpDevice(devices.get("BMS"), bmsPort));
+        open.add(new TcpDevice(devices.get("PCS"), pcsPort));
+        open.add(new TcpDevice(devices.get("METER"), meterPort));
+    }
+
+    /** Without a network, for the web page. Reach the devices with {@link #line}. */
+    public SiteServer(Site site, long seed) {
         this.site = site;
         noise = new Random(seed);
         fixed();
         publish();
-        devices = new Device[] {new Device(bms, bmsPort, this::toBms), new Device(pcs, pcsPort, this::toPcs), new Device(meter, meterPort, this::toMeter)};
+    }
+
+    /** Straight to one device. */
+    public Line line(String device) {
+        return devices.get(device);
     }
 
     /** Makes one signal wrong: the site stays as it is, only the device tells something else. */
@@ -268,7 +283,7 @@ public final class SiteServer implements AutoCloseable {
 
     @Override
     public void close() throws Exception {
-        for (Device one : devices) {
+        for (AutoCloseable one : open) {
             one.close();
         }
     }

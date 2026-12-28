@@ -3,7 +3,6 @@ package dev.besslab.page;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import dev.besslab.plan.Table;
 import dev.besslab.score.Exam;
 import dev.besslab.score.HiddenCase;
 import java.io.IOException;
@@ -12,8 +11,6 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.Executors;
@@ -22,11 +19,9 @@ import java.util.concurrent.Executors;
 public final class PageApp implements AutoCloseable {
 
     public static final int PORT = 8096;
-    private static final String SURPRISE = "surpriza";
-    private static final String HEALTHY = "S00";
 
     private final ObjectMapper json = new ObjectMapper();
-    private final Map<String, Choice> choices = new LinkedHashMap<>();
+    private final Map<String, Choice> choices = Choice.all();
     private final HttpServer server;
     private final Random random = new Random();
     private Run run;
@@ -34,9 +29,6 @@ public final class PageApp implements AutoCloseable {
     private ExamRun exam;
 
     PageApp(int port) throws IOException {
-        choices.put(HEALTHY, new Choice("", "Nimic: instalația este sănătoasă", ""));
-        Table.read("answers/healthy.csv").forEach(row -> choices.put(row.get("id"), new Choice("Sănătoase", row.get("name"), row.get("why"))));
-        Table.read("answers/defects.csv").forEach(row -> choices.put(row.get("id"), new Choice(row.get("group"), row.get("name"), row.get("cause"))));
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.createContext("/", this::answer);
@@ -127,14 +119,11 @@ public final class PageApp implements AutoCloseable {
 
     /** What somebody wants to hide, or nothing after a wrong wish. */
     private HiddenCase chosen(HttpExchange exchange) throws IOException {
-        String wish = String.valueOf(exchange.getRequestURI().getQuery());
-        List<String> ids = choices.keySet().stream().filter(id -> id.startsWith("D") || id.equals(HEALTHY)).toList();
-        String id = wish.equals(SURPRISE) ? ids.get(random.nextInt(ids.size())) : wish;
-        if (!ids.contains(id)) {
+        HiddenCase secret = Choice.hidden(String.valueOf(exchange.getRequestURI().getQuery()), choices, random);
+        if (secret == null) {
             send(exchange, 400, "text/plain", "No such choice");
-            return null;
         }
-        return new HiddenCase(id, Double.NaN, random.nextInt(1_000_000));
+        return secret;
     }
 
     /** A test is not disturbed. A site that somebody drives by hand makes room. */

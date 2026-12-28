@@ -7,12 +7,12 @@ import dev.besslab.check.Finding;
 import dev.besslab.check.SignalTest;
 import dev.besslab.plan.Plant;
 import dev.besslab.plan.Signal;
+import dev.besslab.plan.Words;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Locale;
 import org.apache.pdfbox.pdmodel.PDDocument;
 
 /** The report of one commissioning, as a PDF. First the answer, then the problems, and the full lists at the end. */
@@ -21,8 +21,8 @@ public final class Report {
     private static final String STYLE = """
             @page { size: A4; margin: 18mm 16mm; @bottom-left { content: "BESS-Lab, simulare. Nu este un document oficial."; font: 8pt Text; color: #666 }
                     @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Text; color: #666 } }
-            body { font: 9.5pt/1.4 Text; color: #191919 }
-            h1 { font: 20pt Text; margin: 0 0 2mm } h2 { font: 13pt Text; margin: 7mm 0 2mm; page-break-after: avoid }
+            body { font: 9.5pt/1.4 Text, sans-serif; color: #191919 }
+            h1 { font: 20pt Text, sans-serif; margin: 0 0 2mm } h2 { font: 13pt Text, sans-serif; margin: 7mm 0 2mm; page-break-after: avoid }
             p { margin: 0 0 2mm } .quiet { color: #666 }
             .answer { border-left: 4pt solid #1a7f37; padding: 2mm 4mm; margin: 5mm 0; font-size: 13pt } .answer.bad { border-color: #c62828 }
             table { width: 100%; border-collapse: collapse; -fs-table-paginate: paginate } tr { page-break-inside: avoid }
@@ -42,12 +42,15 @@ public final class Report {
     }
 
     static String html(Commissioning.Report report, LocalDate day) {
+        return html(report, day.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Words.ROMANIAN)));
+    }
+
+    static String html(Commissioning.Report report, String day) {
         List<Commissioning.Problem> problems = report.problems();
         long notTested = report.checks().stream().filter(one -> one.status() == Check.Status.NOT_TESTED).count()
                 + report.signals().findings().stream().filter(one -> one.kind() == Finding.Kind.NOT_TESTED).count();
         StringBuilder text = new StringBuilder("<html lang=\"ro\"><head><title>Raport de probe BESS-Lab</title><style>").append(STYLE).append("</style></head><body>");
-        text.append("<h1>Raport de probe</h1><p class=\"quiet\">Baterie simulată de %.0f kW / %.0f kWh · %s</p>".formatted(Plant.POWER_KW, Plant.usableKwh(),
-                day.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("ro")))));
+        text.append("<h1>Raport de probe</h1><p class=\"quiet\">Baterie simulată de %.0f kW / %.0f kWh · %s</p>".formatted(Plant.POWER_KW, Plant.usableKwh(), day));
         boolean good = problems.isEmpty() && notTested == 0;
         text.append("<div class=\"answer%s\">%s</div>".formatted(good ? "" : " bad",
                 good ? "Trece: nicio problemă găsită." : problems.isEmpty() ? "Nu se poate spune: unele verificări nu s-au putut face." : "Nu trece: de reparat înainte de punerea în funcțiune."));
@@ -102,6 +105,6 @@ public final class Report {
         String unit = Signal.byId(finding.signal()).unit();
         double size = Math.abs(value);
         String format = unit.isEmpty() || size >= 1000 ? "%,.0f" : size < 10 ? "%.2f" : "%.1f";
-        return String.format(Locale.forLanguageTag("ro"), format, value).replace('.', ' ').replaceAll("^-(0(,0+)?)$", "$1") + (unit.isEmpty() ? "" : " " + unit);
+        return String.format(Words.ROMANIAN, format, value).replace('.', ' ').replaceAll("^-(0(,0+)?)$", "$1") + (unit.isEmpty() ? "" : " " + unit);
     }
 }

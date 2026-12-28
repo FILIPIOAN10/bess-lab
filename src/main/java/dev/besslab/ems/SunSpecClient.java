@@ -1,15 +1,12 @@
 package dev.besslab.ems;
 
-import com.digitalpetri.modbus.client.ModbusTcpClient;
 import com.digitalpetri.modbus.exceptions.ModbusException;
-import com.digitalpetri.modbus.pdu.ReadHoldingRegistersRequest;
-import com.digitalpetri.modbus.pdu.WriteMultipleRegistersRequest;
-import com.digitalpetri.modbus.tcp.client.NettyTcpClientTransport;
 import dev.besslab.modbus.Codec;
+import dev.besslab.modbus.Line;
+import dev.besslab.modbus.TcpLine;
 import dev.besslab.plan.RegisterMap;
 import dev.besslab.plan.RegisterMap.Register;
 import java.nio.ByteBuffer;
-import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,24 +15,26 @@ import java.util.TreeMap;
 /** Talks to one device. It asks the device itself where its models are and which scale it uses, and believes the answer. */
 public final class SunSpecClient implements AutoCloseable {
 
-    private static final int UNIT = 1;
     private static final int MOST_REGISTERS = 125;
 
     private final RegisterMap map;
-    private final ModbusTcpClient client;
+    private final Line line;
     /** Where each model starts on this device. */
     private final Map<Integer, Integer> starts = new HashMap<>();
+    private final Map<Integer, TreeMap<Integer, Map.Entry<String, Register>>> models = new HashMap<>();
     /** The scale of the power command, asked once. */
     private Integer powerScale;
 
     public SunSpecClient(String device, String host, int port) throws ModbusException {
+        this(device, new TcpLine(host, port));
+    }
+
+    public SunSpecClient(String device, Line line) throws ModbusException {
         map = RegisterMap.of(device);
-        client = ModbusTcpClient.create(NettyTcpClientTransport.create(settings -> settings.setHostname(host).setPort(port).setConnectTimeout(Duration.ofSeconds(2))),
-                settings -> settings.setRequestTimeout(Duration.ofSeconds(2)));
+        this.line = line;
         try {
-            client.connect();
             if (ByteBuffer.wrap(registers(RegisterMap.START, 2)).getInt() != 0x53756E53) {
-                throw new ModbusException("No SunSpec device at " + host + ":" + port);
+                throw new ModbusException("No SunSpec device here: " + device);
             }
             int at = RegisterMap.START + 2;
             while (true) {
@@ -49,15 +48,14 @@ public final class SunSpecClient implements AutoCloseable {
                 at += length + 2;
             }
         } catch (ModbusException | RuntimeException e) {
-            client.disconnect();
+            line.close();
             throw e;
         }
     }
 
     /** All values of one model in their own units. A value the device does not have is missing. */
     public Map<String, Double> read(int model) throws ModbusException {
-        TreeMap<Integer, Map.Entry<String, Register>> points = new TreeMap<>();
-        map.all().entrySet().stream().filter(one -> one.getKey().startsWith(model + ".")).forEach(one -> points.put(one.getValue().address(), one));
+        TreeMap<Integer, Map.Entry<String, Register>> points = models.computeIfAbsent(model, this::points);
         int first = points.firstKey();
         int size = points.lastKey() + points.lastEntry().getValue().getValue().size() - first;
         ByteBuffer all = ByteBuffer.allocate(size * 2);
@@ -82,6 +80,13 @@ public final class SunSpecClient implements AutoCloseable {
             }
         }
         return values;
+    }
+
+    /** Everything in one model, in the order of the addresses. */
+    private TreeMap<Integer, Map.Entry<String, Register>> points(int model) {
+        TreeMap<Integer, Map.Entry<String, Register>> points = new TreeMap<>();
+        map.all().entrySet().stream().filter(one -> one.getKey().startsWith(model + ".")).forEach(one -> points.put(one.getValue().address(), one));
+        return points;
     }
 
     /** Writes one whole number, without a scale: a choice or a sign of life. */
@@ -109,7 +114,7 @@ public final class SunSpecClient implements AutoCloseable {
 
     private void send(int model, Register first, byte[] bytes) throws ModbusException {
         int address = start(model) + first.address() - map.get(model, "ID").address();
-        client.writeMultipleRegisters(UNIT, new WriteMultipleRegistersRequest(address, bytes.length / 2, bytes));
+        line.write(address, bytes);
     }
 
     private int start(int model) throws ModbusException {
@@ -121,11 +126,11 @@ public final class SunSpecClient implements AutoCloseable {
     }
 
     private byte[] registers(int address, int quantity) throws ModbusException {
-        return client.readHoldingRegisters(UNIT, new ReadHoldingRegistersRequest(address, quantity)).registers();
+        return line.read(address, quantity);
     }
 
     @Override
     public void close() throws ModbusException {
-        client.disconnect();
+        line.close();
     }
 }

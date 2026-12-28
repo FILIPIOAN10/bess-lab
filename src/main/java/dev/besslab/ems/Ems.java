@@ -2,6 +2,7 @@ package dev.besslab.ems;
 
 import com.digitalpetri.modbus.exceptions.ModbusException;
 import com.digitalpetri.modbus.exceptions.ModbusResponseException;
+import dev.besslab.modbus.SiteServer;
 import dev.besslab.plan.RegisterMap;
 import dev.besslab.plan.Signal;
 import java.util.HashMap;
@@ -38,6 +39,13 @@ public final class Ems implements AutoCloseable {
         } catch (ModbusException e) {
             close();
             throw e;
+        }
+    }
+
+    /** Without a network, for the web page. */
+    public Ems(SiteServer server) throws ModbusException {
+        for (String device : List.of("BMS", "PCS", "METER")) {
+            devices.put(device, new SunSpecClient(device, server.line(device)));
         }
     }
 

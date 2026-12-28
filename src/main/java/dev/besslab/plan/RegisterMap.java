@@ -1,10 +1,6 @@
 package dev.besslab.plan;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Path;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +18,7 @@ public final class RegisterMap {
     /** {@code scaleAt} is the address of the scale factor, or null. */
     public record Register(int address, int size, String type, boolean writable, Integer scaleAt) {}
 
-    private record Raw(int address, JsonNode point) {}
+    private record Raw(int address, Map<String, Object> point) {}
 
     private final Map<String, Register> registers = new LinkedHashMap<>();
     private final int end;
@@ -33,9 +29,9 @@ public final class RegisterMap {
             Map<String, Raw> raw = new LinkedHashMap<>();
             next = walk(read(model), "", next, raw);
             raw.forEach((name, one) -> {
-                String scale = one.point().path("sf").asText("");
-                registers.put(model + "." + name, new Register(one.address(), one.point().get("size").asInt(), one.point().get("type").asText(),
-                        one.point().path("access").asText("R").equals("RW"), raw.containsKey(scale) ? raw.get(scale).address() : null));
+                String scale = String.valueOf(one.point().get("sf"));
+                registers.put(model + "." + name, new Register(one.address(), size(one.point()), (String) one.point().get("type"),
+                        "RW".equals(one.point().get("access")), raw.containsKey(scale) ? raw.get(scale).address() : null));
             });
         }
         end = next;
@@ -56,7 +52,7 @@ public final class RegisterMap {
     }
 
     public Map<String, Register> all() {
-        return Map.copyOf(registers);
+        return Collections.unmodifiableMap(registers);
     }
 
     public String nameAt(int address) {
@@ -69,22 +65,28 @@ public final class RegisterMap {
     }
 
     /** One battery string and one DC port, so every group is there once. */
-    private static int walk(JsonNode group, String prefix, int next, Map<String, Raw> found) {
-        for (JsonNode point : group.path("points")) {
-            found.put(prefix + point.get("name").asText(), new Raw(next, point));
-            next += point.get("size").asInt();
+    private static int walk(Map<String, Object> group, String prefix, int next, Map<String, Raw> found) {
+        for (Map<String, Object> point : list(group, "points")) {
+            found.put(prefix + point.get("name"), new Raw(next, point));
+            next += size(point);
         }
-        for (JsonNode inner : group.path("groups")) {
-            next = walk(inner, inner.get("name").asText().equals("string") ? "" : inner.get("name").asText() + ".", next, found);
+        for (Map<String, Object> inner : list(group, "groups")) {
+            next = walk(inner, inner.get("name").equals("string") ? "" : inner.get("name") + ".", next, found);
         }
         return next;
     }
 
-    private static JsonNode read(int model) {
-        try {
-            return new ObjectMapper().readTree(Path.of("sunspec/model_" + model + ".json").toFile()).get("group");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+    private static int size(Map<String, Object> point) {
+        return ((Double) point.get("size")).intValue();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> list(Map<String, Object> group, String name) {
+        return (List<Map<String, Object>>) group.getOrDefault(name, List.of());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> read(int model) {
+        return (Map<String, Object>) ((Map<String, Object>) Json.read(Table.text("sunspec/model_" + model + ".json"))).get("group");
     }
 }
