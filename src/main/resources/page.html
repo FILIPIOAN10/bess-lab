@@ -22,7 +22,13 @@
   [hidden] { display: none !important }
   :focus-visible { outline: 3px solid var(--flow); outline-offset: 2px }
 
-  header { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: end; margin-bottom: 20px }
+  header p { max-width: 76ch }
+  nav { display: flex; gap: 6px; margin-top: 20px }
+  nav a { padding: 11px 20px; border-radius: 6px 6px 0 0; font: 600 18px/1.3 var(--technical); color: var(--ink); text-decoration: none; background: #ccd5d4 }
+  nav a[aria-current] { background: var(--panel) }
+  .panel.start { margin-top: 0; border-radius: 0 6px 6px 6px; display: flex; flex-wrap: wrap; gap: 18px 32px; justify-content: space-between; align-items: end }
+  .start p { flex: 1 1 380px; max-width: 62ch; font-size: 17px }
+  .start #home { flex: 1 0 100%; max-width: none; font-size: 16px; min-height: 24px } .start #intro[hidden] ~ #home { flex: 1 1 380px; order: -1; align-self: center }
   form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end }
   label { display: grid; gap: 4px; font-size: 14px; color: var(--quiet) }
   select, button, .button { font: inherit; min-height: 44px; padding: 8px 14px; border: 1px solid #7d8c92; border-radius: 4px; background: #fff; color: var(--ink) }
@@ -31,6 +37,7 @@
   button:disabled { background: #6c7a81; border-color: #6c7a81; cursor: default }
   .button { display: inline-block; text-decoration: none }
 
+  #now { font: 600 21px/1.35 var(--technical); min-height: 29px; margin-bottom: 20px }
   .panel { background: var(--panel); border-radius: 6px; padding: 22px 24px; margin-top: 14px }
 
   /* The one-line diagram */
@@ -66,10 +73,37 @@
   .steps { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 24px 0 0; padding: 0; counter-reset: step }
   .steps li { counter-increment: step; border-top: 5px solid var(--line); padding-top: 6px; font-size: 15px; color: var(--quiet) }
   .steps li::before { content: counter(step) ". " }
+  .steps small { display: block; font-size: 14px; font-weight: 400; line-height: 1.35; color: var(--quiet) }
   .steps .now { border-color: var(--flow); color: var(--ink); font-weight: 600 }
   .steps .done { border-color: var(--ink); color: var(--ink) }
   .steps .done::before { content: "✓ " } .steps .skipped::after { content: " (sărit)" }
-  #message { margin-top: 14px; min-height: 24px }
+  #message { margin-top: 14px; min-height: 24px } #message:empty { margin: 0; min-height: 0 }
+
+  /* Drive it yourself */
+  .drive { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px } .drive .panel { margin: 0 }
+  .drive h2 { margin-bottom: 12px }
+  .orders { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+  .orders button { min-height: 58px; font: 600 17px/1.2 var(--technical) } .orders [aria-pressed=true] { background: var(--ink); color: #fff }
+  .orders button:disabled { background: #dfe5e5; border-color: var(--line); color: var(--quiet) }
+  .strong { margin: 16px 0 } .strong input { width: 100%; height: 28px; accent-color: var(--ink) } .strong output { color: var(--ink); font-weight: 600 }
+  /* As on a real machine: a red button on yellow */
+  .emergency { display: grid; grid-template-columns: 112px 1fr; gap: 16px; align-items: center }
+  .emergency > button { width: 112px; height: 112px; border: 0; border-radius: 6px; background: radial-gradient(circle, #b3261e 0 44px, #7c1812 44px 47px, #f2c21a 48px); color: #fff; font: 600 21px/1 var(--technical) }
+  .emergency > button:disabled { background: radial-gradient(circle, #8a1d17 0 38px, #5f120d 38px 47px, #f2c21a 48px) }
+  .emergency button + div button, .more button { margin-top: 8px }
+  .more { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end } .more select { width: 260px }
+  .off { background: var(--bad); border-color: var(--bad); color: #fff }
+  .compare { margin-top: 0 } .compare td, .compare th { padding-right: 10px } .compare td:nth-child(2), .compare td:nth-child(3) { font: 600 16px/1.5 var(--technical); font-variant-numeric: tabular-nums; white-space: nowrap }
+  .compare .differs td { color: var(--bad) }
+  .guess { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 16px } .guess select { width: 250px }
+  .missions { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px } .missions li::before { content: "○"; display: inline-block; width: 26px; font-weight: 600 }
+  .missions .done { color: var(--good) } .missions .done::before { content: "✓" }
+
+  /* The exam */
+  .cases { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px }
+  .cases li { min-height: 92px; padding: 10px 12px; border: 1px solid var(--line); border-top: 5px solid var(--line); font-size: 15px; line-height: 1.4 }
+  .cases b { display: block; font: 600 16px/1.4 var(--technical) }
+  .cases .WORKING { border-top-color: var(--flow) } .cases .READY { border-top-color: var(--ink) } .cases .right { border-top-color: var(--good) } .cases .wrong { border-top-color: var(--bad) }
 
   /* What it found, next to what was hidden */
   .result { display: grid; grid-template-columns: 3fr 2fr; overflow: hidden }
@@ -80,6 +114,7 @@
   .bad { color: var(--bad) } .good { color: var(--good) }
   .problems { list-style: none; margin: 0; padding: 0 } .problems li { display: grid; grid-template-columns: 44px 1fr; padding: 6px 0; border-top: 1px solid var(--line) }
   .problems b, td b { font-family: var(--technical); font-weight: 600 }
+  .plain { list-style: none; margin: 0; padding: 0; font-size: 18px } .plain li + li { margin-top: 4px }
   .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px }
   #secret b { display: block; font: 600 20px/1.3 var(--technical); margin-bottom: 4px }
   #secret .mark { margin-top: 12px; font-weight: 600 }
@@ -94,7 +129,9 @@
 
   @media (max-width: 860px) {
     body { padding: 18px 14px 40px } h1 { font-size: 25px } .panel { padding: 18px 16px }
-    form, label, select, .main { width: 100% }
+    form, .start label, .start select, .main, .guess select, .guess label { width: 100% }
+    nav { gap: 4px } nav a { flex: 1; padding: 10px 8px; font-size: 16px; text-align: center }
+    .start p { flex-basis: 100% } .drive, .missions { grid-template-columns: 1fr } .cases { grid-template-columns: 1fr 1fr }
     .diagram { grid-template-columns: 1fr }
     .device { width: auto; display: grid; grid-template-columns: 64px 1fr auto; column-gap: 14px; text-align: left; align-items: center }
     .device svg, .device .rack { width: 64px; height: 64px; margin: 0; grid-row: span 2 }
@@ -108,29 +145,38 @@
     .wire.suspect::after { top: 50%; left: 49px; transform: translateY(-50%) }
     .steps { grid-template-columns: 1fr; gap: 2px } .steps li { border-top: 0; border-left: 5px solid var(--line); padding: 2px 0 2px 10px }
     .result { grid-template-columns: 1fr } .result > div { padding: 18px 16px } .result > div + div { border-left: 0; border-top: 1px solid var(--line) }
-    thead { display: none } tr { display: grid; grid-template-columns: 1fr auto; padding: 8px 0; border-bottom: 1px solid var(--line) }
-    td { border: 0; padding: 0 } td:nth-child(1) { grid-column: 1 } td:nth-child(4) { grid-column: 2; grid-row: 1 } td:nth-child(2), td:nth-child(3) { grid-column: 1 / 3 }
-    td:nth-child(2)::before { content: "Trebuie: " } td:nth-child(3)::before { content: "Măsurat: " }
+    #all thead { display: none } #all tr { display: grid; grid-template-columns: 1fr auto; padding: 8px 0; border-bottom: 1px solid var(--line) }
+    #all td { border: 0; padding: 0 } #all td:nth-child(1) { grid-column: 1 } #all td:nth-child(4) { grid-column: 2; grid-row: 1 } #all td:nth-child(2), #all td:nth-child(3) { grid-column: 1 / 3 }
+    #all td:nth-child(2)::before { content: "Trebuie: " } #all td:nth-child(3)::before { content: "Măsurat: " }
   }
   @media (prefers-reduced-motion: reduce) { .wire { animation: none !important } .rack i::after, .switch .blade { transition: none } }
 </style>
 </head>
 <body>
 <header>
-  <div>
-    <h1>Proba unei baterii simulate</h1>
-    <p class="quiet">Ascunzi un defect. Programul de test îl caută fără să știe care este.</p>
-  </div>
-  <form id="form">
-    <label>Ce ascundem în instalație
-      <select id="choice"><option value="surpriza">Surpriză: nu știu nici eu</option></select>
-    </label>
-    <button class="main" id="start">Începe proba</button>
-  </form>
+  <h1>Proba unei baterii simulate</h1>
+  <p class="quiet">O baterie cât un dulap mare ține energie și o dă înapoi când este nevoie. Înainte să fie predată, cineva verifică dacă merge și dacă se oprește la timp. Aici poți strica orice, fără pericol.</p>
+  <nav aria-label="Ce vrei să faci">
+    <a href="#proba">Inspectorul caută</a>
+    <a href="#condu">Condu tu bateria</a>
+    <a href="#examen">Examenul</a>
+  </nav>
 </header>
 
 <main>
-<section class="panel" aria-label="Schema instalației">
+<section class="panel start">
+  <p id="intro"></p>
+  <form id="form">
+    <label id="choiceLabel"><span id="choiceText"></span>
+      <select id="choice"><option value="surpriza">Surpriză: nu știu nici eu</option></select>
+    </label>
+    <button class="main" id="start"></button>
+  </form>
+  <p id="home" class="quiet"></p>
+</section>
+
+<section class="panel" id="site" aria-label="Schema instalației">
+  <p id="now"></p>
   <div class="diagram">
     <div class="device">
       <svg viewBox="0 0 84 84" aria-hidden="true"><circle class="sign" cx="42" cy="42" r="40"/><path class="mark" d="M18 42c8-22 16-22 24 0s16 22 24 0"/></svg>
@@ -149,7 +195,7 @@
     <div class="wire" data-from="inverterKw" id="C"></div>
     <div class="switch" id="K">
       <svg viewBox="0 0 64 84" aria-hidden="true"><path class="pole" d="M0 42h14M50 42h14"/><path class="blade" d="M14 42h36"/><circle cx="14" cy="42" r="5"/><circle cx="50" cy="42" r="5"/></svg>
-      <small>Contactoare<br> <span id="switchState">deschise</span></small>
+      <small>Întrerupător<br> <span id="switchState">deschis</span></small>
     </div>
     <div class="wire" data-from="inverterKw"></div>
     <div class="device" id="B">
@@ -157,21 +203,68 @@
       <h3>Baterie</h3><div class="value" id="soc">–</div><small id="batteryState"></small>
     </div>
   </div>
-  <ol class="steps" id="steps"><li>Semnale</li><li>Teste scurte</li><li>Încărcare</li><li>Descărcare</li><li>Randament</li></ol>
-  <p id="message" role="status" aria-live="polite">Alege ce ascunzi și pornește. Cele 6 ore ale probei trec în circa 15 secunde.</p>
+  <ol class="steps" id="steps"><li>Aparatele<small>Arată corect?</small></li><li>Comenzile<small>Ascultă și se oprește la nevoie?</small></li><li>Umplere<small>Se oprește singură când e plină?</small></li><li>Golire<small>Iese toată energia promisă?</small></li><li>Pierderi<small>Câtă energie se pierde pe drum?</small></li></ol>
+  <p id="message" role="status" aria-live="polite"></p>
+  <details><summary>Ce sunt aparatele din schemă?</summary>
+    <table><tbody>
+      <tr><td><b>Rețea</b></td><td>firele orașului; de aici vine curentul și aici se întoarce</td></tr>
+      <tr><td><b>Contor</b></td><td>numără energia, ca acela de acasă; minus înseamnă că luăm, plus că dăm</td></tr>
+      <tr><td><b>Invertor</b></td><td>traducătorul: rețeaua și bateria folosesc feluri diferite de curent</td></tr>
+      <tr><td><b>Întrerupător</b></td><td>leagă sau desparte bateria de restul instalației</td></tr>
+      <tr><td><b>Baterie</b></td><td>ține energia; plină, ține cât să meargă 100 de fierbătoare o oră</td></tr>
+    </tbody></table>
+  </details>
+</section>
+
+<div id="drive" hidden>
+  <div class="drive">
+    <section class="panel">
+      <h2>Tu dai comenzile</h2>
+      <div class="orders"><button data-kw="-1">Încarcă</button><button data-kw="1">Dă energie</button><button data-kw="0">Oprește</button></div>
+      <label class="strong"><span>Cât de tare: <output id="strongText">100 kW</output></span><input type="range" id="strong" min="10" max="100" step="10" value="100"></label>
+      <div class="emergency">
+        <button id="red" aria-label="Oprire de urgență">STOP</button>
+        <div><h3>Oprire de urgență</h3><p class="quiet" id="redText"></p><button id="rearm" hidden>Ridică butonul</button></div>
+      </div>
+      <div class="more">
+        <button id="computer">Taie legătura cu calculatorul</button>
+        <label>Cât de repede trece timpul<select id="speed"><option value="10">Încet: 10 secunde pe secundă</option><option value="60" selected>Normal: un minut pe secundă</option><option value="600">Repede: 10 minute pe secundă</option></select></label>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Aparatele spun adevărul?</h2>
+      <table class="compare"><thead><tr><th></th><th>Scrie pe ecran</th><th>Măsori tu</th></tr></thead><tbody id="compare"></tbody></table>
+      <p class="quiet" id="extra" style="margin-top: 12px"></p>
+      <form class="guess" id="guess">
+        <label>Ce crezi că este stricat?<select id="guessed"></select></label><button>Verifică</button>
+      </form>
+      <p id="answer" role="status" aria-live="polite" style="margin-top: 10px"></p>
+    </section>
+  </div>
+  <section class="panel"><h2 style="margin-bottom: 10px">Încearcă și tu</h2>
+    <ul class="missions" id="missions"><li>Dă 100 kW în rețea</li><li>Umple bateria până se oprește singură</li><li>Apasă STOP în timp ce merge</li><li>Alege „Surpriză” și ghicește ce e stricat</li></ul>
+  </section>
+</div>
+
+<section class="panel" id="exam" hidden>
+  <h2>Cele 16 instalații</h2>
+  <p class="verdict" id="examResult" role="status" aria-live="polite" style="margin: 8px 0 0"></p>
+  <ol class="cases" id="cases"></ol>
 </section>
 
 <section class="panel result" id="result" hidden>
   <div>
-    <h2>Ce a găsit programul</h2>
+    <h2>Ce a găsit inspectorul</h2>
     <p class="verdict" id="verdict"></p>
-    <ul class="problems" id="problems"></ul>
+    <ul class="plain" id="plain"></ul>
+    <details id="technical"><summary>Ce a măsurat</summary><ul class="problems" id="problems"></ul></details>
     <div class="buttons"><a class="button" href="/raport.pdf">Descarcă raportul PDF</a></div>
   </div>
   <div>
     <h2>Ce era ascuns</h2>
     <button id="reveal">Arată ce era ascuns</button>
     <div id="secret" role="status" aria-live="polite"></div>
+    <div class="buttons"><button id="tryIt" hidden>Încearcă-l cu mâna ta</button></div>
   </div>
 </section>
 
@@ -190,86 +283,186 @@
 <script>
 const $ = id => document.getElementById(id)
 const number = (value, digits = 1) => { const text = value.toFixed(digits); return (Number(text) === 0 ? text.replace('-', '') : text).replace('.', ',').replace('-', '−') }
+const make = (tag, text, style = '') => { const element = document.createElement(tag); element.textContent = text; element.className = style; return element }
 const INVERTER = {OFF: 'oprit', STARTING: 'pornește', RUNNING: 'merge', SHUTTING_DOWN: 'se oprește', FAULT: 'oprit de o alarmă'}
 const STATUS = {PASSED: '✓ trecut', FAILED: '✗ picat', NOT_TESTED: 'netestat'}
 const MARK = {
-  FOUND: ['good', '✓ Programul a găsit cauza.'], CLEAN: ['good', '✓ Programul a spus corect că nu are nimic.'],
-  WRONG_PLACE: ['bad', '✗ A văzut că ceva nu e bine, dar nu și cauza.'], MISSED: ['bad', '✗ Programul nu l-a văzut.'], FALSE_ALARM: ['bad', '✗ Alarmă falsă: nu era nimic ascuns.']
+  FOUND: ['good', '✓ Inspectorul a găsit cauza.'], CLEAN: ['good', '✓ Inspectorul a spus corect că nu are nimic.'],
+  WRONG_PLACE: ['bad', '✗ A văzut că ceva nu e bine, dar nu și cauza.'], MISSED: ['bad', '✗ Inspectorul nu l-a văzut.'], FALSE_ALARM: ['bad', '✗ Alarmă falsă: nu era nimic stricat.']
 }
+const GROUPS = {Semnale: 'Aparatele arată greșit', Funcționare: 'Bateria nu ascultă', Echipament: 'Piese stricate'}
+const EXAM_MARK = {FOUND: '✓ găsit', CLEAN: '✓ sănătoasă, nicio alarmă', WRONG_PLACE: '✗ cauză greșită', MISSED: '✗ scăpat', FALSE_ALARM: '✗ alarmă falsă'}
+
+const MODES = {
+  proba: {intro: 'Ascunzi un defect. Un inspector automat dă comenzi, măsoară și îți spune ce este stricat. El nu știe ce ai ales.', choice: 'Ce stricăm?', start: 'Pornește inspectorul', busy: 'Inspectorul lucrează…', state: '/stare', begin: '/start?'},
+  condu: {intro: 'Acum tu ești inspectorul. Încarci, golești, apeși STOP și compari ce scrie pe ecran cu ce măsori tu.', choice: 'Ce stricăm?', start: 'Pornește simularea', busy: 'Ia-o de la capăt', state: '/condu', begin: '/condu/start?'},
+  examen: {intro: 'Inspectorul primește 16 instalații amestecate: 12 stricate și 4 sănătoase. Răspunsurile se deschid abia când le-a terminat pe toate. Durează un minut sau două.', choice: '', start: 'Dă examenul', busy: 'Examenul este în curs…', state: '/examen', begin: '/examen/start'}
+}
+
+// Its name in plain words, what it would be at home, and how to see it with your own hands.
+const FAULTS = {
+  S00: ['Nimic, este sănătoasă', 'Totul este în regulă. Bun ca să vezi cum arată o instalație sănătoasă.', 'Încarcă, golește și apasă STOP: totul trebuie să se potrivească.'],
+  D01: ['Contorul merge invers', 'Ca un contor care merge înapoi.', 'Dă energie și uită-te la contor: pe ecran scrie minus, tu măsori plus.'],
+  D02: ['Temperatura este arătată greșit', 'Ca un termometru care arată 250 de grade în loc de 25.', 'Compară temperatura invertorului de pe ecran cu cea măsurată.'],
+  D03: ['Contorul arată doar jumătate', 'Ca un cântar care arată 1 kg când pui 2.', 'Dă 100 kW: contorul arată doar jumătate.'],
+  D04: ['Nivelul bateriei a înghețat', 'Ca un telefon care scrie mereu 60%.', 'Încarcă puțin: pe ecran nivelul nu se mișcă.'],
+  D05: ['Curentul este arătat greșit', 'Ca un cântar care nu arată zero când e gol.', 'Compară curentul: pe ecran este mereu cu vreo 4 A mai mult.'],
+  D06: ['Dă doar 80 kW din 100', 'Ca o mașină care nu trece de 80.', 'Cere 100 kW: ies doar 80.'],
+  D07: ['Nu se oprește când calculatorul tace', 'Ca o centrală care arde mai departe, deși termostatul s-a stricat.', 'Dă energie, apoi taie legătura cu calculatorul: bateria nu se oprește.'],
+  D08: ['Se golește prea mult', 'Ca un telefon care nu se închide la timp și își strică bateria.', 'Golește bateria: nu se oprește la 5%, cum ar trebui.'],
+  D09: ['STOP nu desparte bateria', 'Ca un întrerupător pe care îl apeși, dar priza rămâne sub curent.', 'Apasă STOP: întrerupătorul bateriei rămâne închis.'],
+  D10: ['O celulă slabă în baterie', 'Ca o lanternă cu o baterie slabă: se stinge prea devreme.', 'Umple bateria, apoi golește-o: se oprește pe la 16%, nu la 5%.'],
+  D11: ['Ventilatorul nu pornește', 'Ca un laptop cu ventilatorul blocat.', 'Dă 100 kW o oră simulată și urmărește cât se încălzește bateria.'],
+  D12: ['Un fir slăbit', 'Ca o priză cu un fir slăbit, care se încălzește.', 'Dă 100 kW și uită-te la pierderea pe fir: cam 6 V în loc de 0,7.']
+}
+
+// What the inspector does now, by the beginning of the name of its step.
+const DOING = [
+  ['Semnale: oprit', 'Bateria stă. Aparatele trebuie să arate aproape zero.'],
+  ['Semnale: dă 100 kW, după', 'Așteaptă 10 minute și caută valori înghețate, care nu se mai schimbă.'],
+  ['Semnale: dă', 'Cere 100 kW, măsoară cu aparatele lui și compară cu ce scrie pe ecran.'],
+  ['Semnale: ia', 'Acum bateria se încarcă. Plusul trebuie să devină minus.'],
+  ['Pornire', 'Leagă bateria încet, ca un robinet deschis întâi puțin.'],
+  ['Trepte', 'Cere 25, 50, 75 și 100 kW. Trebuie să primească exact cât cere.'],
+  ['Oprire', 'Întâi puterea scade la zero, abia apoi se desparte bateria.'],
+  ['Cerere', 'Cere prea mult, 150 kW. Instalația trebuie să refuze.'],
+  ['EMS', 'Calculatorul care comandă tace. Bateria trebuie să se oprească singură.'],
+  ['Butonul', 'Apasă STOP. Totul trebuie să se deconecteze.'],
+  ['Încărcare completă, pentru', 'Umple la loc și compară câtă energie a intrat cu câtă a ieșit.'],
+  ['Încărcare', 'Umple bateria. Trebuie să se oprească singură la 98%.'],
+  ['Descărcare', 'Golește bateria și numără energia. Trebuie să iasă 200 kWh.']
+]
+
+// A failed check in plain words. The first line that fits is used.
+const PLAIN = [
+  [/^M.*SIGN/, 'Contorul arată invers: plus când luăm energie, minus când dăm.'], [/^M/, 'Contorul arată o valoare greșită.'],
+  [/^P06/, 'Temperatura invertorului este arătată greșit.'], [/^P/, 'Invertorul arată o valoare greșită.'],
+  [/^B01/, 'Nivelul bateriei de pe ecran nu este cel adevărat.'], [/^B0[34]/, 'Curentul bateriei este arătat greșit.'], [/^B/, 'Bateria arată o valoare greșită.'],
+  [/^T01/, 'Bateria nu se leagă cum trebuie la pornire.'], [/^T02/, 'Invertorul nu dă cât i se cere.'], [/^T03/, 'Puterea sare prea brusc.'], [/^T04/, 'Bateria nu se oprește în ordine.'],
+  [/^T05/, 'Instalația acceptă o putere prea mare.'], [/^T06/, 'Bateria nu se oprește când calculatorul tace.'], [/^T07/, 'STOP nu taie puterea.'], [/^T08/, 'STOP nu desparte bateria: rămâne sub tensiune.'],
+  [/^T09/, 'După STOP nu apare nicio alarmă.'], [/^T10/, 'După STOP pornește singură. Este periculos.'], [/^T11/, 'Nu se oprește singură când este plină.'], [/^T12/, 'Nu se oprește singură când este goală.'],
+  [/^T13/, 'În baterie încape mai puțină energie decât trebuie.'], [/^T14/, 'Bateria se încălzește prea tare.'], [/^T15/, 'Un fir este slăbit și pierde energie.'], [/^T16/, 'Se pierde prea multă energie pe drum.']
+]
+const plain = problems => [...new Set(problems.map(one => PLAIN.find(([where]) => where.test(one.where + ':' + one.kind))?.[1] ?? one.text))]
 // Where to look first when a function test fails, as in the hints of the test program.
 const PLACE = {T01: 'K', T04: 'K', T08: 'K', T13: 'B', T14: 'B', T15: 'C'}
 const USUAL_HOURS = 6.4
-let timer, last, chosen
+let mode, timer, last, chosen, known = {}
 
 const post = path => fetch(path, {method: 'POST', headers: {'X-Bess-Lab': '1'}})
+const get = async path => (await fetch(path)).json()
 
-fetch('/alegeri').then(answer => answer.json()).then(choices => {
-  const groups = {}
-  for (const [id, one] of Object.entries(choices)) {
-    if (!one.group) { $('choice').add(new Option(one.name, id)); continue }
-    if (!groups[one.group]) { groups[one.group] = document.createElement('optgroup'); groups[one.group].label = one.group; $('choice').append(groups[one.group]) }
-    groups[one.group].append(new Option(id + ': ' + one.name, id))
+get('/alegeri').then(choices => {
+  known = choices
+  for (const select of [$('choice'), $('guessed')]) {
+    const groups = {}
+    for (const [id, one] of Object.entries(choices)) {
+      if (id === 'S00') select.add(new Option(FAULTS[id][0], id))
+      if (id[0] !== 'D') continue
+      if (!groups[one.group]) { groups[one.group] = document.createElement('optgroup'); groups[one.group].label = GROUPS[one.group] ?? one.group; select.append(groups[one.group]) }
+      groups[one.group].append(new Option(FAULTS[id][0], id))
+    }
   }
-})
+  go()
+}).catch(lost)
+
+addEventListener('hashchange', go)
+
+/** Opens the part of the page that the address names. */
+function go() {
+  mode = MODES[location.hash.slice(1)] ? location.hash.slice(1) : 'proba'
+  for (const link of document.querySelectorAll('nav a')) if (link.hash === '#' + mode) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current')
+  $('intro').textContent = MODES[mode].intro
+  $('choiceText').textContent = MODES[mode].choice
+  $('choiceLabel').hidden = $('home').hidden = $('site').hidden = mode === 'examen'
+  $('intro').hidden = false
+  $('steps').hidden = mode !== 'proba'
+  $('exam').hidden = mode !== 'examen'
+  for (const id of ['drive', 'result', 'all', 'graphs']) $(id).hidden = true
+  $('message').textContent = ''
+  last = null
+  idle()
+  running(false)
+  hint()
+  look()
+}
+
+function hint() {
+  const fault = FAULTS[$('choice').value]
+  $('home').textContent = !fault ? 'Calculatorul alege singur ceva și nu îți spune ce.' : mode === 'condu' ? fault[1] + ' Cum vezi: ' + fault[2][0].toLowerCase() + fault[2].slice(1) : fault[1]
+}
+$('choice').addEventListener('change', hint)
 
 $('form').addEventListener('submit', async event => {
   event.preventDefault()
   running(true)
   chosen = $('choice').value
-  const answer = await post('/start?' + chosen).catch(() => null)
-  if (answer && !answer.ok) { $('message').textContent = 'Nu am putut porni: o altă probă este în lucru. Așteaptă să se termine.' }
+  $('message').textContent = ''
+  $('answer').textContent = ''
+  const answer = await post(MODES[mode].begin + (mode === 'examen' ? '' : chosen)).catch(() => null)
+  if (answer && !answer.ok) { $(mode === 'examen' ? 'examResult' : 'message').textContent = 'Nu am putut porni: inspectorul lucrează deja în altă filă. Așteaptă să termine.'; running(false); return }
   look()
 })
 
 $('reveal').addEventListener('click', reveal)
-
-async function reveal() {
-  showSecret((await (await post('/arata')).json()).secret)
-}
+async function reveal() { showSecret((await (await post('/arata')).json()).secret) }
 
 async function look() {
   clearTimeout(timer)
+  const asked = mode
   try {
-    const state = await (await fetch('/stare')).json()
-    if (!state.steps) { running(false); return }
-    show(state)
-    if (!state.finished) timer = setTimeout(look, 250)
-  } catch {
-    $('message').textContent = 'Programul nu mai răspunde. Pornește-l din nou și reîncarcă pagina.'
-    running(false)
+    const state = await get(MODES[mode].state)
+    if (asked !== mode) return
+    const more = {proba: showRun, condu: showDrive, examen: showExam}[mode](state)
+    if (more) timer = setTimeout(look, 250)
+  } catch (problem) {
+    if (problem instanceof TypeError) lost(); else throw problem
   }
 }
 
-function running(yes) {
-  $('start').disabled = yes
-  $('start').textContent = yes ? 'Se probează…' : 'Începe proba'
+function lost() {
+  $('message').textContent = $('examResult').textContent = 'Programul nu mai răspunde. Pornește-l din nou și reîncarcă pagina.'
+  running(false)
 }
 
-function show(state) {
-  last = state
-  running(!state.finished)
-  $('graphs').hidden = false
-  $('message').textContent = state.failure ?? (state.finished ? 'Proba s-a terminat.' : 'Acum: ' + (state.steps.at(-1)?.text ?? 'pornire') + '…')
-  $('graphTitle').textContent = state.finished ? 'Cum a decurs' : 'Cum decurge'
-  if (state.now.inverter) diagram(state.now)
-  steps(state)
-  draw()
-  const done = state.finished && state.checks
-  if (done) finish(state)
-  else { for (const id of ['result', 'all']) $(id).hidden = true; suspects([]) }
+function running(yes) {
+  $('start').disabled = yes && mode !== 'condu'
+  $('start').textContent = yes ? MODES[mode].busy : MODES[mode].start
+}
+
+/* ---------- the diagram ---------- */
+
+function idle() {
+  for (const id of ['grid', 'meter', 'inverter', 'soc']) $(id).textContent = '–'
+  $('meterState').textContent = 'numără energia'; $('inverterState').textContent = 'transformă curentul'; $('batteryState').textContent = 'ține energia'
+  $('rack').style.setProperty('--level', 0)
+  $('K').classList.remove('closed'); $('switchState').textContent = 'deschis'
+  for (const wire of document.querySelectorAll('.wire')) wire.classList.remove('gives', 'takes')
+  suspects([])
+  $('now').textContent = 'Nimic nu merge încă. Alege ce stricăm și pornește.'
+}
+
+/** What happens, in one sentence. A kettle takes about 2 kW. */
+function sentence(now) {
+  const kw = Math.abs(now.inverterKw), kettles = Math.max(1, Math.round(kw / 2))
+  const like = `${number(kw, 0)} kW, cât ${kettles === 1 ? 'un fierbător' : kettles + (kettles < 20 ? ' fierbătoare' : ' de fierbătoare')}.`
+  if (now.inverterKw > .5) return 'Bateria dă energie în rețea: ' + like
+  if (now.inverterKw < -.5) return 'Bateria se încarcă: ' + like
+  return now.closed ? 'Bateria este legată, dar stă.' : 'Bateria este deconectată.'
 }
 
 function diagram(now) {
+  $('now').textContent = sentence(now)
   $('grid').textContent = number(now.gridVolt, 0) + ' V'
   $('meter').textContent = number(now.meterKw) + ' kW'
-  $('meterState').textContent = now.meterKw < 0 ? 'ia din rețea' : 'dă în rețea'
+  $('meterState').textContent = now.meterKw < 0 ? 'luăm din rețea' : now.meterKw > 0 ? 'dăm în rețea' : 'fără curent'
   $('inverter').textContent = number(now.inverterKw) + ' kW'
   $('inverterState').textContent = INVERTER[now.inverter]
-  $('soc').textContent = number(now.soc) + ' %'
+  $('soc').textContent = number(Math.max(0, now.soc)) + ' %'
   $('batteryState').textContent = number(now.batteryVolt, 0) + ' V, ' + number(now.celsius, 0) + ' °C'
-  $('rack').style.setProperty('--level', now.soc / 100)
+  $('rack').style.setProperty('--level', Math.max(0, now.soc) / 100)
   $('K').classList.toggle('closed', now.closed)
-  $('switchState').textContent = now.closed ? 'închise' : 'deschise'
+  $('switchState').textContent = now.closed ? 'închis' : 'deschis'
   for (const wire of document.querySelectorAll('.wire')) {
     const kw = now[wire.dataset.from]
     wire.classList.toggle('gives', kw > .5)
@@ -277,45 +470,58 @@ function diagram(now) {
   }
 }
 
+function suspects(problems) {
+  const places = new Set(problems.map(one => PLACE[one.where] ?? (one.where[0] === 'T' ? 'P' : one.where[0])))
+  for (const id of ['M', 'P', 'C', 'K', 'B']) $(id).classList.toggle('suspect', places.has(id))
+}
+
+/* ---------- the inspector ---------- */
+
+function showRun(state) {
+  if (!state.steps) { steps({steps: [], finished: false, idle: true}); return false }
+  last = state
+  running(!state.finished)
+  $('graphs').hidden = false
+  $('graphTitle').textContent = state.finished ? 'Cum a decurs' : 'Cum decurge'
+  const step = state.steps.at(-1)?.text ?? ''
+  $('message').textContent = state.failure ?? (state.finished ? '' : 'Inspectorul: ' + (DOING.find(([name]) => step.startsWith(name))?.[1] ?? 'pregătește proba.'))
+  if (state.now.inverter) diagram(state.now)
+  steps(state)
+  draw()
+  if (state.finished && state.checks) finish(state)
+  else { $('result').hidden = $('all').hidden = true; suspects([]) }
+  return !state.finished
+}
+
 const part = text => text.startsWith('Semnale') ? 0 : text.includes('randament') ? 4 : text.startsWith('Încărcare') ? 2 : text.startsWith('Descărcare') ? 3 : 1
 
 function steps(state) {
   const reached = new Set(state.steps.map(one => part(one.text)))
-  const now = state.steps.length ? part(state.steps.at(-1).text) : 0
+  const now = state.idle ? -1 : state.steps.length ? part(state.steps.at(-1).text) : 0
   ;[...$('steps').children].forEach((item, i) => {
     item.className = !state.finished && i === now ? 'now' : reached.has(i) ? 'done' : state.finished ? 'skipped' : ''
     if (item.className === 'now') item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current')
   })
 }
 
-function suspects(problems) {
-  const places = new Set(problems.map(one => PLACE[one.where] ?? (one.where[0] === 'T' ? 'P' : one.where[0])))
-  for (const id of ['M', 'P', 'C', 'K', 'B']) $(id).classList.toggle('suspect', places.has(id))
-}
-
 function finish(state) {
   const fresh = $('result').hidden
   $('result').hidden = $('all').hidden = false
   const open = state.checks.filter(one => one.status === 'NOT_TESTED').length
-  const count = state.problems.length
-  $('verdict').className = 'verdict ' + (count || open ? 'bad' : 'good')
-  $('verdict').textContent = count ? `Nu trece: ${count === 1 ? 'o verificare picată' : count + ' verificări picate'}` : open ? 'Nu se poate spune: unele teste nu s-au putut face' : 'Trece: nicio problemă'
-  $('problems').replaceChildren(...state.problems.map(one => {
-    const item = document.createElement('li'), id = document.createElement('b'), text = document.createElement('span')
-    id.textContent = one.where; text.textContent = one.text
-    item.append(id, text)
-    return item
-  }))
+  const bad = state.problems.length > 0
+  $('now').textContent = 'Inspectorul a terminat.'
+  $('verdict').className = 'verdict ' + (bad || open ? 'bad' : 'good')
+  $('verdict').textContent = bad ? 'Nu e bună de predat' : open ? 'Nu se poate spune: unele teste nu s-au putut face' : 'Bună de predat'
+  $('plain').replaceChildren(...(bad ? plain(state.problems) : open ? [] : ['Nu a găsit nicio problemă.']).map(text => make('li', text)))
+  $('technical').hidden = !bad
+  $('problems').replaceChildren(...state.problems.map(one => { const item = document.createElement('li'); item.append(make('b', one.where), make('span', one.text)); return item }))
   suspects(state.problems)
-  const passed = state.checks.filter(one => one.status === 'PASSED').length
-  const right = state.signals.OK ?? 0
-  $('count').textContent = `Teste de funcționare trecute: ${passed} din ${state.checks.length}. Semnale corecte: ${right} din ${right + (state.signals.WRONG ?? 0)} verificate.`
+  const passed = state.checks.filter(one => one.status === 'PASSED').length, right = state.signals.OK ?? 0
+  $('count').textContent = `Toate verificările: ${passed} din ${state.checks.length} teste trecute, ${right} din ${right + (state.signals.WRONG ?? 0)} valori corecte`
   $('checks').replaceChildren(...state.checks.map(one => {
     const line = document.createElement('tr')
     for (const text of ['', one.expected, one.measured, STATUS[one.status]]) line.insertCell().textContent = text
-    const id = document.createElement('b')
-    id.textContent = one.id
-    line.firstChild.append(id, ' ' + one.name)
+    line.firstChild.append(make('b', one.id), ' ' + one.name)
     line.lastChild.className = one.status
     return line
   }))
@@ -326,23 +532,132 @@ function finish(state) {
 
 function showSecret(secret) {
   $('reveal').hidden = !!secret
+  $('tryIt').hidden = !secret
   $('secret').replaceChildren()
   if (!secret) return
   const [colour, words] = MARK[secret.mark]
-  for (const [tag, text, style] of [['b', secret.name, ''], ['p', secret.cause, 'quiet'], ['p', words, 'mark ' + colour]]) {
-    if (!text) continue
-    const element = document.createElement(tag)
-    element.textContent = text
-    element.className = style
-    $('secret').append(element)
-  }
+  $('secret').append(make('b', FAULTS[secret.id][0]), make('p', FAULTS[secret.id][1], 'quiet'), make('p', words, 'mark ' + colour))
+  $('tryIt').onclick = () => { $('choice').value = secret.id; location.hash = 'condu'; scrollTo(0, 0) }
 }
+
+/* ---------- drive it yourself ---------- */
+
+const done = new Set()
+let wish = 0, moved = false
+
+function showDrive(state) {
+  if (!state.now) return false
+  last = {points: state.points, finished: true, least: 1}
+  running(true)
+  $('drive').hidden = $('graphs').hidden = false
+  $('intro').hidden = true
+  $('graphTitle').textContent = 'Cum a mers până acum'
+  $('message').textContent = state.failure ?? told(state)
+  if (state.now.inverter) { diagram(state.now); compare(state); missions(state) }
+  $('red').disabled = state.pressed
+  $('rearm').hidden = !state.pressed && (!state.note || ruined(state))
+  $('rearm').textContent = state.pressed ? 'Ridică butonul' : 'Șterge alarma'
+  $('redText').textContent = !state.pressed ? 'Oprește tot imediat, prin fir, chiar dacă nu merge calculatorul.'
+    : state.now.closed ? 'Apăsat, dar întrerupătorul bateriei a rămas închis!' : 'Apăsat. Bateria este despărțită de rețea.'
+  $('redText').className = state.pressed && state.now.closed ? 'bad' : 'quiet'
+  if (state.pressed) $('now').textContent = state.now.closed ? 'Ai apăsat STOP, dar bateria a rămas legată!' : 'Totul este oprit și despărțit.'
+  $('computer').textContent = state.computer ? 'Taie legătura cu calculatorul' : 'Leagă calculatorul la loc'
+  $('computer').className = state.computer ? '' : 'off'
+  $('speed').value = state.speed
+  for (const button of document.querySelectorAll('.orders button')) {
+    button.disabled = state.pressed || !state.computer
+    button.setAttribute('aria-pressed', !button.disabled && Math.sign(wish) === Number(button.dataset.kw))
+  }
+  draw()
+  return !state.failure
+}
+
+/** The healthy limit is 5 %. Far below it the cells are damaged, and the guard of the battery lets nobody start it again. */
+const ruined = state => state.shown.soc?.real < 2
+
+/** Why it does what it does, when that is not clear by itself. */
+function told(state) {
+  const {now, shown} = state, still = Math.abs(now.inverterKw) < 1
+  if (state.pressed) return 'Ai apăsat STOP. Ridică butonul ca să poți porni din nou.'
+  if (ruined(state)) return still ? 'Bateria s-a golit prea mult și s-a stricat. Nu mai pornește: apasă „Ia-o de la capăt”.' : 'Bateria se golește prea mult! Trebuia să se oprească la 5%.'
+  if (!state.computer) return still ? 'Calculatorul tace, iar bateria s-a oprit singură. Așa trebuie.' : 'Calculatorul tace, dar bateria merge mai departe!'
+  if (shown.full && wish < 0 && still) return 'Bateria este plină și s-a oprit singură.'
+  if (shown.empty && wish > 0 && still) return 'Bateria este goală și s-a oprit singură.'
+  if (state.note) { wish = 0; return (state.note.startsWith('Comandă refuzată') ? 'Bateria a refuzat comanda' : state.note) + '. Apasă „Șterge alarma” ca să pornești din nou.' }
+  if (wish === 0 && still) return 'Apasă „Încarcă” sau „Dă energie”.'
+  return ''
+}
+
+function compare({shown, now}) {
+  const rows = [['Puterea la contor', shown.meterKw, 'kW', 3], ['Nivelul bateriei', shown.soc, '%', 1.5], ['Curentul bateriei', shown.amps, 'A', 3], ['Temperatura invertorului', shown.celsius, '°C', 3]]
+  $('compare').replaceChildren(...rows.map(([name, pair, unit, most]) => {
+    const line = document.createElement('tr'), differs = pair.shown !== null && Math.abs(pair.shown - pair.real) > most
+    for (const text of [name + (differs ? ': nu se potrivește' : ''), pair.shown === null ? '–' : number(pair.shown) + ' ' + unit, number(unit === '%' ? Math.max(0, pair.real) : pair.real) + ' ' + unit]) line.insertCell().textContent = text
+    line.className = differs ? 'differs' : ''
+    return line
+  }))
+  $('extra').textContent = `Bateria este cu ${number(shown.warmer)} °C mai caldă decât aerul (normal: sub 3,4). `
+    + (shown.lostVolt === null ? 'Pierderea pe fir se vede la 100 kW. ' : `Pe fir se pierd ${number(shown.lostVolt)} V (normal: sub 1,7). `)
+    + `Ai dat ${number(shown.outKwh, 0)} kWh și ai luat ${number(shown.inKwh, 0)} kWh.`
+}
+
+function missions({now, shown, pressed}) {
+  if (now.meterKw > 95) done.add(0)
+  if (shown.full && wish < 0 && Math.abs(now.inverterKw) < 1) done.add(1)
+  if (pressed && moved) done.add(2)
+  moved = Math.abs(now.inverterKw) > 5 || moved && pressed
+  ;[...$('missions').children].forEach((item, i) => item.className = done.has(i) ? 'done' : '')
+}
+
+const order = async (what, value = '') => { await post('/condu/' + what + '?' + value); look() }
+const strong = () => Number($('strong').value)
+for (const button of document.querySelectorAll('.orders button')) button.addEventListener('click', () => { wish = Number(button.dataset.kw) * strong(); order('putere', wish) })
+$('strong').addEventListener('input', () => $('strongText').textContent = strong() + ' kW')
+$('strong').addEventListener('change', () => { if (wish) { wish = Math.sign(wish) * strong(); order('putere', wish) } })
+$('red').addEventListener('click', () => { wish = 0; order('buton') })
+$('rearm').addEventListener('click', () => order('rearmeaza'))
+$('computer').addEventListener('click', () => { wish = 0; order('calculator') })
+$('speed').addEventListener('change', () => order('viteza', $('speed').value))
+$('form').addEventListener('submit', () => { wish = 0; moved = false })
+$('guess').addEventListener('submit', async event => {
+  event.preventDefault()
+  await post('/condu/arata')
+  const {secret} = await get('/condu')
+  if (!secret) return
+  const right = secret.id === $('guessed').value
+  if (right && chosen === 'surpriza') done.add(3)
+  $('answer').className = right ? 'good' : 'bad'
+  $('answer').textContent = (right ? '✓ Corect! ' : '✗ Nu. Era: ') + FAULTS[secret.id][0] + '. ' + FAULTS[secret.id][2]
+})
+
+/* ---------- the exam ---------- */
+
+const AT = {WAITING: 'așteaptă', WORKING: 'se probează…', READY: 'are un răspuns'}
+
+function showExam(state) {
+  const cases = state.cases ?? Array.from({length: 16}, () => ({at: 'WAITING'}))
+  running(!!state.cases && !state.finished)
+  $('cases').replaceChildren(...cases.map((one, i) => {
+    const item = make('li', '', one.mark ? (one.mark === 'FOUND' || one.mark === 'CLEAN' ? 'right' : 'wrong') : state.cases ? one.at : '')
+    if (one.mark) item.append(make('b', FAULTS[one.id]?.[0] ?? one.name), make('span', EXAM_MARK[one.mark], one.mark === 'FOUND' || one.mark === 'CLEAN' ? 'good' : 'bad'))
+    else item.append(make('b', 'Instalația ' + (i + 1)), make('span', state.cases ? AT[one.at] : 'închisă', 'quiet'))
+    return item
+  }))
+  const count = mark => cases.filter(one => one.mark === mark).length
+  const faults = cases.filter(one => one.id?.[0] === 'D').length, alarms = count('FALSE_ALARM')
+  $('examResult').className = 'verdict' + (cases[0].mark ? count('FOUND') === faults && !alarms ? ' good' : ' bad' : '')
+  $('examResult').textContent = state.failure ?? (!state.cases ? 'Câte defecte găsește inspectorul?' : !state.finished ? `Terminate: ${cases.filter(one => one.at === 'READY').length} din ${cases.length}`
+    : `A găsit ${count('FOUND')} din ${faults} defecte. ${alarms ? 'Alarme false: ' + alarms : 'Nicio alarmă falsă'}.`)
+  return !!state.cases && !state.finished
+}
+
+/* ---------- the drawings ---------- */
 
 // Two drawings over the same time, in real pixels, so that the writing stays readable on a phone.
 function draw() {
   if (!last || $('graphs').hidden) return
   const points = last.points, W = $('charts').clientWidth, left = 44, right = 10, tall = 112, H = 2 * tall + 118
-  const end = last.finished ? Math.max(.5, points.at(-1)?.hours ?? 1) : Math.max(USUAL_HOURS, points.at(-1)?.hours ?? 0)
+  const end = last.finished ? Math.max(last.least ?? .5, points.at(-1)?.hours ?? 1) : Math.max(USUAL_HOURS, points.at(-1)?.hours ?? 0)
   const x = hours => left + hours / end * (W - left - right)
   const plots = [
     {key: 'kw', top: 32, low: -100, high: 100, marks: [100, 0, -100], unit: 'kW', title: 'Puterea, kW: peste zero dă în rețea, sub zero se încarcă', small: 'Puterea, kW (minus = se încarcă)'},
@@ -376,7 +691,6 @@ function draw() {
 }
 
 addEventListener('resize', draw)
-look()
 </script>
 </body>
 </html>

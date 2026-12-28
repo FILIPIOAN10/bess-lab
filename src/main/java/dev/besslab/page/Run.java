@@ -53,12 +53,21 @@ final class Run {
     private synchronized void watch(Site site) {
         double kw = site.cabinet().gridKw();
         double soc = site.cabinet().battery().soc();
-        now = Map.of("inverterKw", kw, "meterKw", site.meterKw(), "soc", soc, "inverter", site.inverter().state().name(), "battery", site.cabinet().bms().state().name(),
-                "closed", site.cabinet().bms().closed(), "gridVolt", site.gridVolt(), "batteryVolt", site.cabinet().battery().volt(),
-                "celsius", site.cabinet().battery().hottest(), "hours", seconds / 3600.0);
+        now = look(site, seconds);
         if (seconds++ % SECONDS_BETWEEN_POINTS == 0) {
             points.add(new Point(Math.round(seconds / 3.6) / 1000.0, Math.round(kw * 10) / 10.0, Math.round(soc * 10) / 10.0));
         }
+    }
+
+    /** What the diagram shows. */
+    static Map<String, Object> look(Site site, int seconds) {
+        return Map.of("inverterKw", site.cabinet().gridKw(), "meterKw", site.meterKw(), "soc", site.cabinet().battery().soc(), "inverter", site.inverter().state().name(),
+                "closed", site.cabinet().bms().closed(), "gridVolt", site.gridVolt(), "batteryVolt", site.cabinet().battery().volt(),
+                "celsius", site.cabinet().battery().hottest(), "hours", seconds / 3600.0);
+    }
+
+    static List<Map<String, String>> problems(List<Commissioning.Problem> problems) {
+        return problems.stream().map(one -> Map.of("where", one.where(), "kind", one.kind(), "text", Report.describe(one))).toList();
     }
 
     private synchronized void step(String what) {
@@ -85,14 +94,14 @@ final class Run {
             state.put("failure", failure);
         }
         if (report != null) {
-            state.put("problems", report.problems().stream().map(one -> Map.of("where", one.where(), "text", Report.describe(one))).toList());
+            state.put("problems", problems(report.problems()));
             state.put("checks", report.checks().stream().map(one -> Map.of("id", one.id(), "name", one.name(), "status", one.status().name(), "expected", one.expected(), "measured", one.measured())).toList());
             state.put("signals", report.signals().findings().stream().collect(Collectors.groupingBy(one -> one.kind() == Finding.Kind.OK ? "OK"
                     : one.wrong() ? "WRONG" : "OTHER", Collectors.counting())));
         }
         if (revealed) {
             Choice hidden = choices.get(secret.id());
-            state.put("secret", Map.of("name", hidden.name(), "cause", hidden.cause(), "mark", report == null ? "" : Marker.mark(secret.id(), report.problems()).mark().name()));
+            state.put("secret", Map.of("id", secret.id(), "name", hidden.name(), "cause", hidden.cause(), "mark", report == null ? "" : Marker.mark(secret.id(), report.problems()).mark().name()));
         }
         return state;
     }

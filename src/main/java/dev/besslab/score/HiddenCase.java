@@ -26,6 +26,22 @@ public record HiddenCase(String id, double size, long seed) {
 
     /** @param watch sees the site after each second; @param progress hears what is being done now */
     public Commissioning.Report examine(Consumer<Site> watch, Consumer<String> progress) throws Exception {
+        Site site = site();
+        int[] ports = {Ports.free(), Ports.free(), Ports.free()};
+        try (SiteServer server = new SiteServer(site, ports[0], ports[1], ports[2], seed)) {
+            hide(site, server);
+            try (Ems ems = new Ems("127.0.0.1", ports[0], ports[1], ports[2])) {
+                SimTools person = new SimTools(site, seed + 1);
+                return Commissioning.run(ems, person, person, () -> {
+                    server.step(1);
+                    watch.accept(site);
+                }, progress);
+            }
+        }
+    }
+
+    /** A new site for this case. The fault is not in it yet. */
+    public Site site() {
         Random random = new Random(seed);
         double ambient = switch (id) {
             case "S01" -> 5;
@@ -40,20 +56,10 @@ public record HiddenCase(String id, double size, long seed) {
         if (id.equals("S03")) {
             site.gridVolt(415);
         }
-        int[] ports = {Ports.free(), Ports.free(), Ports.free()};
-        try (SiteServer server = new SiteServer(site, ports[0], ports[1], ports[2], seed)) {
-            hide(site, server);
-            try (Ems ems = new Ems("127.0.0.1", ports[0], ports[1], ports[2])) {
-                SimTools person = new SimTools(site, seed + 1);
-                return Commissioning.run(ems, person, person, () -> {
-                    server.step(1);
-                    watch.accept(site);
-                }, progress);
-            }
-        }
+        return site;
     }
 
-    private void hide(Site site, SiteServer server) {
+    public void hide(Site site, SiteServer server) {
         switch (id) {
             case "D01" -> server.currentTransformer(-1);
             case "D02" -> server.announceScale("P06", 0);

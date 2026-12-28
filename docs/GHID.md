@@ -3,7 +3,7 @@
 BESS-Lab este un simulator pentru o baterie de 100 kW / 200 kWh și un program care o testează ca la punerea în funcțiune.
 A găsit 12 din 12 defecte ascunse, fără alarme false pe 24 de instalații sănătoase simulate.
 
-Tu ascunzi un defect. Programul îl caută fără să știe care este.
+Tu ascunzi un defect. Programul îl caută fără să știe care este. Sau îl cauți tu.
 
 ## 1. Ce îți trebuie
 
@@ -37,69 +37,68 @@ mvn -q compile exec:java "-Dexec.mainClass=dev.besslab.page.PageApp"
 
 Când apare `Deschide http://localhost:8096`, deschizi adresa în browser. **Lași terminalul deschis.** Oprești cu Ctrl+C.
 
-## 3. Faci o probă
+## 3. Pagina are trei file
 
-1. Alegi din listă ce ascunzi: **Surpriză**, **Nimic** (instalație sănătoasă) sau un defect, D01–D12.
-2. Apeși **Începe proba**. Durează cam 15–20 de secunde, cât 6 ore simulate.
-3. Citești în stânga **ce a găsit programul** și în dreapta **ce era ascuns**. La „Surpriză” apeși întâi **Arată ce era ascuns**.
-4. Dacă vrei, apeși **Descarcă raportul PDF**.
-
-![Rezultatul: capacitatea a picat, celula 118 este slabă](pagina.jpg)
-
-## 4. Citești schema
-
-![Schema în timpul probei: bateria se încarcă](in-lucru.jpg)
-
-- **Dungile albastre** arată pe unde trece energia și în ce parte merge. Fir gri înseamnă că nu trece nimic.
-- **Bateria** se umple și se golește, ca la telefon.
-- **Contactoarele** sunt un întrerupător: linie dreaptă înseamnă închis, linie ridicată înseamnă deschis.
-- Cei **5 pași** de sub schemă arată unde a ajuns proba.
-- La final, un **chenar roșu** cu „verifică aici” arată unde să te uiți întâi.
-
-## 5. Citești rezultatul
-
-| Scrie | Înseamnă |
+| Fila | Ce faci |
 |---|---|
-| **Trece** | nu a găsit nicio problemă |
-| **Nu trece: 6 verificări picate** | un singur defect poate pica mai multe verificări |
-| **Programul a găsit cauza** | locul și felul problemei se potrivesc cu ce era ascuns |
-| **netestat** | nu a avut destule dovezi; nu înseamnă că e bine |
+| **Inspectorul caută** | tu strici ceva, programul caută singur |
+| **Condu tu bateria** | tu dai comenzile și cauți defectul |
+| **Examenul** | programul primește 16 instalații și vezi câte defecte găsește |
 
-Lista completă a celor 16 teste se deschide din rândul de jos, „Teste de funcționare trecute”.
+Sus, pagina îți spune mereu în cuvinte simple ce face bateria acum. „Ce sunt aparatele din schemă?” explică fiecare desen.
 
-Literele spun unde este problema: **B** bateria, **P** invertorul, **M** contorul, **T** un test de funcționare.
+## 4. Inspectorul caută
 
-## 6. Citești graficele
+1. Alegi **ce stricăm**. „Surpriză” înseamnă că nu știi nici tu.
+2. Apeși **Pornește inspectorul**. Durează cam 15–20 de secunde, cât 6 ore simulate.
+3. Citești în stânga ce a găsit și în dreapta ce era ascuns. La „Surpriză” apeși întâi **Arată ce era ascuns**.
+4. Poți descărca **raportul PDF** sau poți apăsa **Încearcă-l cu mâna ta**.
 
-![Puterea și nivelul bateriei într-o probă cu o celulă slabă](grafice.jpg)
+![Rezultatul: inspectorul a găsit celula slabă](pagina.jpg)
 
-- **Puterea:** peste zero, bateria dă în rețea; sub zero, se încarcă.
-- **Nivelul:** cât de plină este bateria, ca la telefon.
-- Liniile dese de la început sunt testele scurte: trepte, limite și butonul roșu. Apoi vin o încărcare, o descărcare și încă o
-  încărcare, toate complete.
+**Ce vezi în schemă:** dungile albastre arată încotro merge energia, iar firul gri înseamnă că nu trece nimic. La final, chenarul roșu cu
+„verifică aici” arată unde să te uiți întâi.
 
-- În poză este o celulă slabă: descărcarea se oprește pe la 16%, nu la 5%, deci iese mai puțină energie.
+**Ce vezi în rezultat:** „Bună de predat” sau „Nu e bună de predat”. Un singur defect poate pica mai multe teste. „netestat” nu înseamnă că
+e bine, ci că nu au fost destule dovezi.
 
-Pui mouse-ul pe grafic și vezi valoarea exactă.
+## 5. Condu tu bateria
+
+![Condu tu bateria: pe ecran scrie minus, dar tu măsori plus](condu.jpg)
+
+1. Alegi ce stricăm și apeși **Pornește simularea**. Pentru început alege **Nimic**, ca să vezi cum arată o baterie sănătoasă.
+2. Apeși **Încarcă**, **Dă energie** sau **Oprește**. Cu bara alegi cât de tare.
+3. Apeși **STOP**: totul trebuie să se oprească și să se despartă. Apoi **Ridică butonul**.
+4. Te uiți la **Aparatele spun adevărul?**. Un rând roșu înseamnă că ecranul minte.
+5. La **Ce crezi că este stricat?** alegi un răspuns și apeși **Verifică**.
+
+**Taie legătura cu calculatorul** oprește comenzile. O baterie bună se oprește atunci singură.
+
+Dacă pleci de pe pagină, simularea se oprește după un minut și jumătate.
+
+## 6. Examenul
+
+Apeși **Dă examenul** și aștepți un minut sau două. Răspunsurile se deschid abia când toate cele 16 instalații au fost probate.
+Rezultatul este 12 din 12 defecte găsite și nicio alarmă falsă.
+
+![Examenul terminat](examen.jpg)
 
 ## 7. Defectele
 
-| | Ce ascunzi | Ca acasă |
-|---|---|---|
-| D01 | Contorul măsoară invers | contorul merge înapoi |
-| D02 | Temperatură de 10 ori prea mare | termometrul arată 250 °C în loc de 25 |
-| D03 | Contorul arată jumătate | cântarul arată 1 kg când pui 2 |
-| D04 | Nivelul bateriei a înghețat | telefonul scrie mereu 60% |
-| D05 | Senzorul de curent este decalat | cântarul gol nu arată zero |
-| D06 | Invertorul dă doar 80 kW | mașina nu trece de 80 |
-| D07 | Nu se oprește când pierde comunicația | centrala merge și fără termostat |
-| D08 | Nu respectă limita de jos | telefonul se descarcă până moare |
-| D09 | Oprirea de urgență nu deschide contactoarele | apeși întrerupătorul, dar în priză rămâne curent |
-| D10 | O celulă slabă | o baterie slabă strică toată lanterna |
-| D11 | Ventilatorul nu pornește | laptopul se încinge |
-| D12 | Legătură slăbită pe curent continuu | priza cu fir slăbit se încălzește |
-
-Pentru început, încearcă **Nimic**, apoi **D01** și **D10**.
+| | Ce scrie în pagină | Ca acasă | Cum îl vezi tu |
+|---|---|---|---|
+| D01 | Contorul merge invers | contorul merge înapoi | dă energie: pe ecran scrie minus |
+| D02 | Temperatura este arătată greșit | termometrul arată 250 °C în loc de 25 | compară temperatura invertorului |
+| D03 | Contorul arată doar jumătate | cântarul arată 1 kg când pui 2 | dă 100 kW: ecranul arată cam 50 |
+| D04 | Nivelul bateriei a înghețat | telefonul scrie mereu 60% | încarcă: nivelul de pe ecran nu se mișcă |
+| D05 | Curentul este arătat greșit | cântarul gol nu arată zero | compară curentul: diferă mereu cu vreo 4 A |
+| D06 | Dă doar 80 kW din 100 | mașina nu trece de 80 | cere 100 kW |
+| D07 | Nu se oprește când calculatorul tace | centrala merge și fără termostat | dă energie, apoi taie legătura |
+| D08 | Se golește prea mult | telefonul se descarcă până moare | golește: nu se oprește la 5%, apoi se strică |
+| D09 | STOP nu desparte bateria | apeși întrerupătorul, dar în priză rămâne curent | apasă STOP: întrerupătorul rămâne închis |
+| D10 | O celulă slabă în baterie | o baterie slabă strică toată lanterna | umple, apoi golește: se oprește pe la 16% |
+| D11 | Ventilatorul nu pornește | laptopul se încinge | dă 100 kW o oră și urmărește căldura |
+| D12 | Un fir slăbit | priza cu fir slăbit se încălzește | dă 100 kW și uită-te la pierderea pe fir |
 
 ## 8. Fără pagină, din terminal
 

@@ -27,8 +27,15 @@ Java 21 and Maven. No key, no database, no cost.
 mvn -q compile exec:java "-Dexec.mainClass=dev.besslab.page.PageApp"
 ```
 
-Open http://localhost:8096, choose what to hide, and start. About six simulated hours pass in some 15 seconds. The page speaks
-Romanian; there is a [user guide](docs/GHID.md), a [five-minute demo](docs/DEMO.md) and a [sample report](docs/raport-exemplu.pdf). It answers only on your own computer.
+Open http://localhost:8096. There are three things to do:
+
+- **Let the inspector search.** Choose what to hide and start. About six simulated hours pass in some 15 seconds.
+- **Drive the battery yourself.** Charge, discharge, press the red button, and compare what the screen says with what you measure.
+- **Run the exam.** 16 mixed sites; the answers are opened only when all of them are done. It takes one or two minutes.
+
+![Driving by hand: the screen says minus, the measurement says plus](docs/condu.jpg)
+
+The page speaks Romanian; there is a [user guide](docs/GHID.md), a [five-minute demo](docs/DEMO.md) and a [sample report](docs/raport-exemplu.pdf). It answers only on your own computer.
 
 ## How it works
 
