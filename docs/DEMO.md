@@ -14,9 +14,10 @@ Deschide http://localhost:8096. Oprești pagina cu Ctrl+C.
 
 1. **Problema (40 s).** O baterie mare se probează înainte de predare. Un semn greșit la contor sau o celulă slabă se găsesc greu și costă
    mult mai târziu. Pe o baterie adevărată nu ai voie să strici ceva ca să exersezi. Aici ai voie.
-2. **Alege „Surpriză” și apasă „Începe proba” (60 s).** Nici tu nu știi ce e ascuns. Cât rulează, arată graficul: întâi pașii mici și
-   butonul roșu, apoi încărcarea și descărcarea completă. Cam 6 ore simulate trec în circa 15 secunde.
-3. **Rezultatul (60 s).** Citește ce a găsit programul și ce spune să verifici. Abia apoi apasă „Arată ce era ascuns”.
+2. **Alege „Surpriză” și apasă „Începe proba” (60 s).** Nici tu nu știi ce e ascuns. Cât rulează, arată schema: dungile albastre spun
+   încotro merge energia, iar cei 5 pași spun unde a ajuns proba. Cam 6 ore simulate trec în circa 15 secunde.
+3. **Rezultatul (60 s).** Citește ce a găsit programul și arată chenarul roșu din schemă. Abia apoi apasă „Arată ce era ascuns”: pagina
+   spune singură dacă a găsit cauza.
 4. **Raportul PDF (30 s).** Descarcă-l: răspunsul este sus, listele complete jos, iar la final scrie ce **nu** a fost testat.
 5. **Instalația sănătoasă (40 s).** Alege „Nimic” și pornește din nou. Trebuie să tacă. Un program care strigă mereu nu folosește nimănui.
 6. **Scorul (60 s).** 12 din 12 defecte ascunse găsite, nicio alarmă falsă pe 24 de instalații sănătoase, 5 scăpate din 20 de defecte mult

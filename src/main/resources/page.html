@@ -6,188 +6,376 @@
 <title>BESS-Lab: proba unei baterii simulate</title>
 <link rel="icon" href="data:,">
 <style>
-  :root { color-scheme: light; --ink: #191919; --quiet: #5f5f5f; --line: #dedede; --blue: #257de0; --good: #1a7f37; --bad: #c62828 }
+  /* As on the screen of an operator: everything is grey, and colour appears only when it says something. */
+  :root {
+    color-scheme: light;
+    --page: #e2e7e6; --panel: #f6f8f7; --ink: #1c2b33; --quiet: #4d5e67; --line: #c3cccd; --off: #98a6ab;
+    --flow: #1667c0; --flow-pale: #a9cdf2; --good: #1a7340; --bad: #b3261e;
+    --technical: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
+  }
   * { box-sizing: border-box }
-  body { margin: 0 auto; max-width: 1040px; padding: 28px 20px 60px; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #fff }
-  h1 { font-size: 26px; margin: 0 } h2 { font-size: 18px; margin: 32px 0 8px }
-  p { margin: 4px 0 } .quiet { color: var(--quiet) }
-  form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 22px 0 }
-  label { display: grid; gap: 4px; font-size: 14px; color: var(--quiet) }
-  select, button, .button { font: inherit; min-height: 42px; padding: 8px 14px; border: 1px solid #9a9a9a; border-radius: 6px; background: #fff; color: var(--ink) }
-  select { min-width: min(380px, 80vw) }
-  button { cursor: pointer } button.main { background: #1b62b5; border-color: #1b62b5; color: #fff }
-  button:disabled { opacity: .55; cursor: default } .button { display: inline-block; text-decoration: none }
-  :focus-visible { outline: 3px solid #8ab8ee; outline-offset: 2px }
-  .way { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px }
-  .box { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px }
-  .box b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums }
-  .chart { position: relative } svg { display: block; width: 100%; height: auto }
-  .result { border-left: 5px solid var(--good); padding: 8px 16px; margin: 28px 0 12px; font-size: 20px } .result.bad { border-color: var(--bad) }
-  .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0 }
-  .wide { overflow-x: auto } table { border-collapse: collapse; width: 100% } th { text-align: left; font-weight: 400; color: var(--quiet) }
-  td, th { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top }
-  .PASSED { color: var(--good) } .FAILED { color: var(--bad); font-weight: 600 }
+  html { scrollbar-gutter: stable; background: var(--page) }
+  body { margin: 0 auto; max-width: 1160px; padding: 24px 24px 56px; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--page) }
+  h1, h2, h3 { font-family: var(--technical); font-weight: 600; line-height: 1.2; margin: 0 }
+  h1 { font-size: 30px } h2 { font-size: 20px } h3 { font-size: 16px }
+  p { margin: 0 } .quiet { color: var(--quiet) }
   [hidden] { display: none !important }
-  @media (max-width: 640px) { .way { grid-template-columns: 1fr 1fr } }
+  :focus-visible { outline: 3px solid var(--flow); outline-offset: 2px }
+
+  header { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: end; margin-bottom: 20px }
+  form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end }
+  label { display: grid; gap: 4px; font-size: 14px; color: var(--quiet) }
+  select, button, .button { font: inherit; min-height: 44px; padding: 8px 14px; border: 1px solid #7d8c92; border-radius: 4px; background: #fff; color: var(--ink) }
+  select { width: 330px; max-width: 100% }
+  button { cursor: pointer } .main { background: var(--ink); border-color: var(--ink); color: #fff; min-width: 148px }
+  button:disabled { background: #6c7a81; border-color: #6c7a81; cursor: default }
+  .button { display: inline-block; text-decoration: none }
+
+  .panel { background: var(--panel); border-radius: 6px; padding: 22px 24px; margin-top: 14px }
+
+  /* The one-line diagram */
+  .diagram { display: grid; grid-template-columns: auto 1fr auto 1fr auto 1fr auto 1fr auto; align-items: start }
+  .device { width: 132px; text-align: center }
+  .device svg { display: block }
+  .device svg, .device .rack { width: 84px; height: 84px; margin: 0 auto 10px; border-radius: 4px }
+  .device .sign { fill: #fff; stroke: var(--ink); stroke-width: 2.5 }
+  .device .mark { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round }
+  .value { font: 600 25px/1.2 var(--technical); font-variant-numeric: tabular-nums; white-space: nowrap }
+  .device small { display: block; font-size: 14px; color: var(--quiet); min-height: 21px }
+  .rack { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 4px; background: #fff; border: 2.5px solid var(--ink) }
+  .rack i { position: relative; background: #dfe5e5; overflow: hidden }
+  .rack i::after { content: ""; position: absolute; inset: 0; background: var(--ink); transform-origin: bottom; transform: scaleY(var(--level, 0)); transition: transform .3s linear }
+  /* A device is 132 wide and its sign 84, so the wire goes 24 further to touch it. */
+  .wire { height: 6px; margin: 39px -24px 0; background: var(--off) }
+  #K + .wire { margin-left: 0 } .wire:has(+ #K) { margin-right: 0 }
+  .wire.gives, .wire.takes { background: linear-gradient(90deg, var(--flow) 50%, var(--flow-pale) 50%) 0 0 / 28px 100%; animation: along .7s linear infinite }
+  .wire.gives { animation-direction: reverse }
+  @keyframes along { to { background-position: 28px 0 } }
+  .switch { width: 64px; text-align: center }
+  .switch svg { display: block; width: 64px; height: 84px; margin-bottom: 10px; overflow: visible }
+  .switch .pole { stroke: var(--off); stroke-width: 6 } .switch circle { fill: var(--ink) }
+  .switch .blade { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; transform-origin: 14px 42px; transform: rotate(-32deg); transition: transform .2s }
+  .switch.closed .blade { transform: none }
+  .switch small { display: block; font-size: 14px; line-height: 1.35; color: var(--quiet) }
+  .suspect svg, .suspect .rack { outline: 3px solid var(--bad); outline-offset: 5px }
+  .suspect::after { content: "verifică aici"; display: block; font-size: 14px; font-weight: 600; color: var(--bad); white-space: nowrap }
+  .wire.suspect { position: relative; background: var(--bad); outline: 3px solid var(--bad); animation: none }
+  .wire.suspect::after { position: absolute; top: 18px; left: 50%; transform: translateX(-50%) }
+
+  /* The order of the test is a real order, so it has numbers */
+  .steps { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 24px 0 0; padding: 0; counter-reset: step }
+  .steps li { counter-increment: step; border-top: 5px solid var(--line); padding-top: 6px; font-size: 15px; color: var(--quiet) }
+  .steps li::before { content: counter(step) ". " }
+  .steps .now { border-color: var(--flow); color: var(--ink); font-weight: 600 }
+  .steps .done { border-color: var(--ink); color: var(--ink) }
+  .steps .done::before { content: "✓ " } .steps .skipped::after { content: " (sărit)" }
+  #message { margin-top: 14px; min-height: 24px }
+
+  /* What it found, next to what was hidden */
+  .result { display: grid; grid-template-columns: 3fr 2fr; overflow: hidden }
+  .panel.result { padding: 0 }
+  .result > div { padding: 22px 24px } .result > div + div { border-left: 1px solid var(--line) }
+  .result h2 { margin-bottom: 10px }
+  .verdict { font: 600 32px/1.15 var(--technical); margin-bottom: 14px }
+  .bad { color: var(--bad) } .good { color: var(--good) }
+  .problems { list-style: none; margin: 0; padding: 0 } .problems li { display: grid; grid-template-columns: 44px 1fr; padding: 6px 0; border-top: 1px solid var(--line) }
+  .problems b, td b { font-family: var(--technical); font-weight: 600 }
+  .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px }
+  #secret b { display: block; font: 600 20px/1.3 var(--technical); margin-bottom: 4px }
+  #secret .mark { margin-top: 12px; font-weight: 600 }
+
+  details { margin-top: 14px } summary { cursor: pointer; font: 600 17px/1.5 var(--technical) }
+  table { border-collapse: collapse; width: 100%; margin-top: 12px; font-size: 15px } th { text-align: left; font-weight: 400; color: var(--quiet) }
+  td, th { padding: 7px 16px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top } td:last-child { white-space: nowrap }
+  .PASSED { color: var(--good) } .FAILED { color: var(--bad); font-weight: 600 }
+
+  #charts { position: relative; margin-top: 12px; touch-action: pan-y } #charts svg { display: block }
+  footer { margin-top: 20px; font-size: 14px; color: var(--quiet) }
+
+  @media (max-width: 860px) {
+    body { padding: 18px 14px 40px } h1 { font-size: 25px } .panel { padding: 18px 16px }
+    form, label, select, .main { width: 100% }
+    .diagram { grid-template-columns: 1fr }
+    .device { width: auto; display: grid; grid-template-columns: 64px 1fr auto; column-gap: 14px; text-align: left; align-items: center }
+    .device svg, .device .rack { width: 64px; height: 64px; margin: 0; grid-row: span 2 }
+    .device .value { grid-column: 3; grid-row: 1 } .device small { grid-column: 2 / 4 }
+    .wire, #K + .wire, .wire:has(+ #K) { width: 6px; height: 20px; margin: 0 0 0 29px }
+    .wire.gives, .wire.takes { background: linear-gradient(180deg, var(--flow) 50%, var(--flow-pale) 50%) 0 0 / 100% 20px; animation-name: down }
+    @keyframes down { to { background-position: 0 20px } }
+    .switch { width: auto; display: grid; grid-template-columns: 64px 1fr; column-gap: 14px; align-items: center; text-align: left }
+    .switch svg { margin: -10px 0; transform: rotate(90deg); grid-row: span 2 } .switch.suspect svg { outline-offset: -6px }
+    .switch br { display: none } .suspect::after { grid-column: 2 / 4 }
+    .wire.suspect::after { top: 50%; left: 49px; transform: translateY(-50%) }
+    .steps { grid-template-columns: 1fr; gap: 2px } .steps li { border-top: 0; border-left: 5px solid var(--line); padding: 2px 0 2px 10px }
+    .result { grid-template-columns: 1fr } .result > div { padding: 18px 16px } .result > div + div { border-left: 0; border-top: 1px solid var(--line) }
+    thead { display: none } tr { display: grid; grid-template-columns: 1fr auto; padding: 8px 0; border-bottom: 1px solid var(--line) }
+    td { border: 0; padding: 0 } td:nth-child(1) { grid-column: 1 } td:nth-child(4) { grid-column: 2; grid-row: 1 } td:nth-child(2), td:nth-child(3) { grid-column: 1 / 3 }
+    td:nth-child(2)::before { content: "Trebuie: " } td:nth-child(3)::before { content: "Măsurat: " }
+  }
+  @media (prefers-reduced-motion: reduce) { .wire { animation: none !important } .rack i::after, .switch .blade { transition: none } }
 </style>
 </head>
 <body>
-<h1>Proba unei baterii simulate</h1>
-<p class="quiet">100 kW / 200 kWh. Ascunzi un defect, iar programul de test îl caută fără să știe care este.</p>
+<header>
+  <div>
+    <h1>Proba unei baterii simulate</h1>
+    <p class="quiet">Ascunzi un defect. Programul de test îl caută fără să știe care este.</p>
+  </div>
+  <form id="form">
+    <label>Ce ascundem în instalație
+      <select id="choice"><option value="surpriza">Surpriză: nu știu nici eu</option></select>
+    </label>
+    <button class="main" id="start">Începe proba</button>
+  </form>
+</header>
 
-<form id="form">
-  <label>Ce ascundem în instalație
-    <select id="choice"><option value="surpriza">Surpriză: nu știu nici eu</option></select>
-  </label>
-  <button class="main" id="start">Începe proba</button>
-</form>
-<p id="message" role="status" aria-live="polite"></p>
+<main>
+<section class="panel" aria-label="Schema instalației">
+  <div class="diagram">
+    <div class="device">
+      <svg viewBox="0 0 84 84" aria-hidden="true"><circle class="sign" cx="42" cy="42" r="40"/><path class="mark" d="M18 42c8-22 16-22 24 0s16 22 24 0"/></svg>
+      <h3>Rețea</h3><div class="value" id="grid">–</div><small></small>
+    </div>
+    <div class="wire" data-from="meterKw"></div>
+    <div class="device" id="M">
+      <svg viewBox="0 0 84 84" aria-hidden="true"><rect class="sign" x="2" y="2" width="80" height="80" rx="3"/><path class="mark" d="M2 28h80"/><text x="42" y="63" text-anchor="middle" font-size="24" fill="currentColor">kWh</text></svg>
+      <h3>Contor</h3><div class="value" id="meter">–</div><small id="meterState"></small>
+    </div>
+    <div class="wire" data-from="inverterKw"></div>
+    <div class="device" id="P">
+      <svg viewBox="0 0 84 84" aria-hidden="true"><rect class="sign" x="2" y="2" width="80" height="80" rx="3"/><path class="mark" d="M82 2 2 82M14 26c4-10 8-10 12 0s8 10 12 0M48 58h22M48 67h22"/></svg>
+      <h3>Invertor</h3><div class="value" id="inverter">–</div><small id="inverterState"></small>
+    </div>
+    <div class="wire" data-from="inverterKw" id="C"></div>
+    <div class="switch" id="K">
+      <svg viewBox="0 0 64 84" aria-hidden="true"><path class="pole" d="M0 42h14M50 42h14"/><path class="blade" d="M14 42h36"/><circle cx="14" cy="42" r="5"/><circle cx="50" cy="42" r="5"/></svg>
+      <small>Contactoare<br> <span id="switchState">deschise</span></small>
+    </div>
+    <div class="wire" data-from="inverterKw"></div>
+    <div class="device" id="B">
+      <div class="rack" id="rack" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <h3>Baterie</h3><div class="value" id="soc">–</div><small id="batteryState"></small>
+    </div>
+  </div>
+  <ol class="steps" id="steps"><li>Semnale</li><li>Teste scurte</li><li>Încărcare</li><li>Descărcare</li><li>Randament</li></ol>
+  <p id="message" role="status" aria-live="polite">Alege ce ascunzi și pornește. Cele 6 ore ale probei trec în circa 15 secunde.</p>
+</section>
 
-<section id="result" hidden>
-  <div class="result" id="verdict"></div>
-  <p id="signals"></p>
-  <div class="wide" id="problems"></div>
-  <div class="buttons">
+<section class="panel result" id="result" hidden>
+  <div>
+    <h2>Ce a găsit programul</h2>
+    <p class="verdict" id="verdict"></p>
+    <ul class="problems" id="problems"></ul>
+    <div class="buttons"><a class="button" href="/raport.pdf">Descarcă raportul PDF</a></div>
+  </div>
+  <div>
+    <h2>Ce era ascuns</h2>
     <button id="reveal">Arată ce era ascuns</button>
-    <a class="button" href="/raport.pdf">Descarcă raportul PDF</a>
+    <div id="secret" role="status" aria-live="polite"></div>
   </div>
-  <p id="secret" role="status" aria-live="polite"></p>
-  <h2>Testele de funcționare</h2>
-  <div class="wide"><table><thead><tr><th>Test</th><th>Măsurat</th><th>Rezultat</th></tr></thead><tbody id="checks"></tbody></table></div>
 </section>
 
-<section id="live" hidden>
-  <h2 id="liveTitle">Ce se întâmplă acum</h2>
-  <div class="way">
-    <div class="box">Contor<b id="meter">–</b><span class="quiet" id="meterState"></span></div>
-    <div class="box">Invertor<b id="inverter">–</b><span class="quiet" id="inverterState"></span></div>
-    <div class="box">Baterie<b id="soc">–</b><span class="quiet" id="batteryState"></span></div>
-    <div class="box">Timp simulat<b id="time">–</b><span class="quiet">de la început</span></div>
-  </div>
-  <h2>Puterea, kW</h2>
-  <p class="quiet">Peste zero dă în rețea, sub zero se încarcă.</p>
-  <div class="chart" id="power"></div>
-  <h2>Nivelul bateriei, %</h2>
-  <div class="chart" id="level"></div>
+<section class="panel" id="graphs" hidden>
+  <h2 id="graphTitle">Cum a decurs</h2>
+  <div id="charts"></div>
 </section>
+
+<details class="panel" id="all" hidden>
+  <summary id="count"></summary>
+  <table><thead><tr><th>Test</th><th>Trebuie</th><th>Măsurat</th><th>Rezultat</th></tr></thead><tbody id="checks"></tbody></table>
+</details>
+</main>
+<footer>Baterie de 100 kW / 200 kWh, simulată pe acest calculator. Rezultatele nu sunt valabile pentru o instalație reală.</footer>
 
 <script>
 const $ = id => document.getElementById(id)
 const number = (value, digits = 1) => { const text = value.toFixed(digits); return (Number(text) === 0 ? text.replace('-', '') : text).replace('.', ',').replace('-', '−') }
 const INVERTER = {OFF: 'oprit', STARTING: 'pornește', RUNNING: 'merge', SHUTTING_DOWN: 'se oprește', FAULT: 'oprit de o alarmă'}
-const BATTERY = {DISCONNECTED: 'deconectată', INITIALIZING: 'preîncărcare', CONNECTED: 'conectată', FAULT: 'oprită de o alarmă'}
 const STATUS = {PASSED: '✓ trecut', FAILED: '✗ picat', NOT_TESTED: 'netestat'}
-let timer
+const MARK = {
+  FOUND: ['good', '✓ Programul a găsit cauza.'], CLEAN: ['good', '✓ Programul a spus corect că nu are nimic.'],
+  WRONG_PLACE: ['bad', '✗ A văzut că ceva nu e bine, dar nu și cauza.'], MISSED: ['bad', '✗ Programul nu l-a văzut.'], FALSE_ALARM: ['bad', '✗ Alarmă falsă: nu era nimic ascuns.']
+}
+// Where to look first when a function test fails, as in the hints of the test program.
+const PLACE = {T01: 'K', T04: 'K', T08: 'K', T13: 'B', T14: 'B', T15: 'C'}
+const USUAL_HOURS = 6.4
+let timer, last, chosen
 
 const post = path => fetch(path, {method: 'POST', headers: {'X-Bess-Lab': '1'}})
 
-fetch('/alegeri').then(answer => answer.json()).then(names => {
-  for (const [id, name] of Object.entries(names)) $('choice').add(new Option(id === 'S00' ? name : id + ': ' + name, id))
+fetch('/alegeri').then(answer => answer.json()).then(choices => {
+  const groups = {}
+  for (const [id, one] of Object.entries(choices)) {
+    if (!one.group) { $('choice').add(new Option(one.name, id)); continue }
+    if (!groups[one.group]) { groups[one.group] = document.createElement('optgroup'); groups[one.group].label = one.group; $('choice').append(groups[one.group]) }
+    groups[one.group].append(new Option(id + ': ' + one.name, id))
+  }
 })
 
 $('form').addEventListener('submit', async event => {
   event.preventDefault()
-  $('start').disabled = true
-  $('result').hidden = true
-  const answer = await post('/start?' + $('choice').value)
-  if (!answer.ok) { $('message').textContent = 'Nu am putut porni. O probă poate fi încă în lucru.'; $('start').disabled = false }
+  running(true)
+  chosen = $('choice').value
+  const answer = await post('/start?' + chosen).catch(() => null)
+  if (answer && !answer.ok) { $('message').textContent = 'Nu am putut porni: o altă probă este în lucru. Așteaptă să se termine.' }
   look()
 })
 
-$('reveal').addEventListener('click', async () => {
-  const state = await (await post('/arata')).json()
-  $('secret').textContent = 'Era ascuns: ' + state.secret
-})
+$('reveal').addEventListener('click', reveal)
+
+async function reveal() {
+  showSecret((await (await post('/arata')).json()).secret)
+}
 
 async function look() {
   clearTimeout(timer)
   try {
     const state = await (await fetch('/stare')).json()
-    if (!state.steps) return
+    if (!state.steps) { running(false); return }
     show(state)
-    if (!state.finished) timer = setTimeout(look, 400)
+    if (!state.finished) timer = setTimeout(look, 250)
   } catch {
     $('message').textContent = 'Programul nu mai răspunde. Pornește-l din nou și reîncarcă pagina.'
-    $('start').disabled = false
+    running(false)
   }
+}
+
+function running(yes) {
+  $('start').disabled = yes
+  $('start').textContent = yes ? 'Se probează…' : 'Începe proba'
 }
 
 function show(state) {
-  $('live').hidden = false
-  $('start').disabled = !state.finished
-  $('message').textContent = state.failure ?? (state.finished ? 'Proba s-a terminat.' : 'Acum: ' + (state.steps.at(-1) ?? 'pornire') + '…')
-  if (state.now.inverter) {
-    $('meter').textContent = number(state.now.meterKw) + ' kW'
-    $('meterState').textContent = state.now.meterKw < 0 ? 'ia din rețea' : 'dă în rețea'
-    $('liveTitle').textContent = state.finished ? 'Cum a decurs' : 'Ce se întâmplă acum'
-    $('inverter').textContent = number(state.now.inverterKw) + ' kW'
-    $('inverterState').textContent = INVERTER[state.now.inverter]
-    $('soc').textContent = number(state.now.soc) + ' %'
-    $('batteryState').textContent = BATTERY[state.now.battery]
-    $('time').textContent = number(state.now.hours) + ' ore'
+  last = state
+  running(!state.finished)
+  $('graphs').hidden = false
+  $('message').textContent = state.failure ?? (state.finished ? 'Proba s-a terminat.' : 'Acum: ' + (state.steps.at(-1)?.text ?? 'pornire') + '…')
+  $('graphTitle').textContent = state.finished ? 'Cum a decurs' : 'Cum decurge'
+  if (state.now.inverter) diagram(state.now)
+  steps(state)
+  draw()
+  const done = state.finished && state.checks
+  if (done) finish(state)
+  else { for (const id of ['result', 'all']) $(id).hidden = true; suspects([]) }
+}
+
+function diagram(now) {
+  $('grid').textContent = number(now.gridVolt, 0) + ' V'
+  $('meter').textContent = number(now.meterKw) + ' kW'
+  $('meterState').textContent = now.meterKw < 0 ? 'ia din rețea' : 'dă în rețea'
+  $('inverter').textContent = number(now.inverterKw) + ' kW'
+  $('inverterState').textContent = INVERTER[now.inverter]
+  $('soc').textContent = number(now.soc) + ' %'
+  $('batteryState').textContent = number(now.batteryVolt, 0) + ' V, ' + number(now.celsius, 0) + ' °C'
+  $('rack').style.setProperty('--level', now.soc / 100)
+  $('K').classList.toggle('closed', now.closed)
+  $('switchState').textContent = now.closed ? 'închise' : 'deschise'
+  for (const wire of document.querySelectorAll('.wire')) {
+    const kw = now[wire.dataset.from]
+    wire.classList.toggle('gives', kw > .5)
+    wire.classList.toggle('takes', kw < -.5)
   }
-  draw($('power'), state.points, 'kw', -100, 100, [100, 0, -100], 'kW')
-  draw($('level'), state.points, 'soc', 0, 100, [100, 50, 0], '%')
-  if (state.finished && state.checks) finish(state)
+}
+
+const part = text => text.startsWith('Semnale') ? 0 : text.includes('randament') ? 4 : text.startsWith('Încărcare') ? 2 : text.startsWith('Descărcare') ? 3 : 1
+
+function steps(state) {
+  const reached = new Set(state.steps.map(one => part(one.text)))
+  const now = state.steps.length ? part(state.steps.at(-1).text) : 0
+  ;[...$('steps').children].forEach((item, i) => {
+    item.className = !state.finished && i === now ? 'now' : reached.has(i) ? 'done' : state.finished ? 'skipped' : ''
+    if (item.className === 'now') item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current')
+  })
+}
+
+function suspects(problems) {
+  const places = new Set(problems.map(one => PLACE[one.where] ?? (one.where[0] === 'T' ? 'P' : one.where[0])))
+  for (const id of ['M', 'P', 'C', 'K', 'B']) $(id).classList.toggle('suspect', places.has(id))
 }
 
 function finish(state) {
-  $('result').hidden = false
+  const fresh = $('result').hidden
+  $('result').hidden = $('all').hidden = false
   const open = state.checks.filter(one => one.status === 'NOT_TESTED').length
   const count = state.problems.length
-  $('verdict').className = 'result' + (count || open ? ' bad' : '')
-  $('verdict').textContent = count ? (count === 1 ? 'Nu trece: o verificare picată' : `Nu trece: ${count} verificări picate`) : open ? 'Nu se poate spune: unele teste nu s-au putut face' : 'Trece: nicio problemă găsită'
-  $('signals').textContent = `Semnale în regulă: ${state.signals.OK ?? 0}. Greșite: ${state.signals.WRONG ?? 0}. Comenzi sau netestate: ${state.signals.OTHER ?? 0}.`
-  $('problems').replaceChildren(...(count ? [table(state.problems.map(one => [one.where, one.text]))] : []))
-  $('secret').textContent = state.secret ? 'Era ascuns: ' + state.secret : ''
+  $('verdict').className = 'verdict ' + (count || open ? 'bad' : 'good')
+  $('verdict').textContent = count ? `Nu trece: ${count === 1 ? 'o verificare picată' : count + ' verificări picate'}` : open ? 'Nu se poate spune: unele teste nu s-au putut face' : 'Trece: nicio problemă'
+  $('problems').replaceChildren(...state.problems.map(one => {
+    const item = document.createElement('li'), id = document.createElement('b'), text = document.createElement('span')
+    id.textContent = one.where; text.textContent = one.text
+    item.append(id, text)
+    return item
+  }))
+  suspects(state.problems)
+  const passed = state.checks.filter(one => one.status === 'PASSED').length
+  const right = state.signals.OK ?? 0
+  $('count').textContent = `Teste de funcționare trecute: ${passed} din ${state.checks.length}. Semnale corecte: ${right} din ${right + (state.signals.WRONG ?? 0)} verificate.`
   $('checks').replaceChildren(...state.checks.map(one => {
-    const line = row([one.id + ' ' + one.name, one.measured, STATUS[one.status]])
+    const line = document.createElement('tr')
+    for (const text of ['', one.expected, one.measured, STATUS[one.status]]) line.insertCell().textContent = text
+    const id = document.createElement('b')
+    id.textContent = one.id
+    line.firstChild.append(id, ' ' + one.name)
     line.lastChild.className = one.status
     return line
   }))
+  showSecret(state.secret)
+  // Who chose the fault knows it already; only a surprise waits for the button.
+  if (fresh && !state.secret && chosen && chosen !== 'surpriza') reveal()
 }
 
-function table(rows) {
-  const element = document.createElement('table')
-  element.append(...rows.map(row))
-  return element
-}
-
-function row(cells) {
-  const line = document.createElement('tr')
-  for (const cell of cells) line.insertCell().textContent = cell
-  return line
-}
-
-// One line in one colour; the value under the mouse is written next to it.
-function draw(place, points, key, low, high, marks, unit) {
-  const W = 1000, H = 170, left = 46, right = 12, top = 12, bottom = 26
-  const end = Math.max(1, points.at(-1)?.hours ?? 1)
-  const x = hours => left + hours / end * (W - left - right)
-  const y = value => top + (high - value) / (high - low) * (H - top - bottom)
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${key === 'kw' ? 'Puterea' : 'Nivelul bateriei'} în timp" font-size="13" fill="#5f5f5f">`
-  for (const mark of marks) svg += `<line x1="${left}" x2="${W - right}" y1="${y(mark)}" y2="${y(mark)}" stroke="#e7e7e7"/><text x="${left - 8}" y="${y(mark) + 4}" text-anchor="end">${number(mark, 0)}</text>`
-  for (let hour = 0; hour <= end; hour++) svg += `<text x="${x(hour)}" y="${H - 6}" text-anchor="middle">${hour} h</text>`
-  svg += `<polyline fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" points="${points.map(one => x(one.hours).toFixed(1) + ',' + y(one[key]).toFixed(1)).join(' ')}"/>`
-  svg += '<g class="hover" hidden><line y1="12" y2="144" stroke="#9a9a9a"/><circle r="5" fill="#257de0" stroke="#fff" stroke-width="2"/><text fill="#191919" font-size="15" y="24"></text></g></svg>'
-  place.innerHTML = svg
-  const hover = place.querySelector('.hover')
-  place.onpointermove = event => {
-    if (!points.length) return
-    const box = place.getBoundingClientRect()
-    const hours = ((event.clientX - box.left) / box.width * W - left) / (W - left - right) * end
-    const near = points.reduce((best, one) => Math.abs(one.hours - hours) < Math.abs(best.hours - hours) ? one : best)
-    const [line, dot, text] = hover.children
-    line.setAttribute('x1', x(near.hours)); line.setAttribute('x2', x(near.hours))
-    dot.setAttribute('cx', x(near.hours)); dot.setAttribute('cy', y(near[key]))
-    const flip = x(near.hours) > W - 200
-    text.setAttribute('x', x(near.hours) + (flip ? -10 : 10)); text.setAttribute('text-anchor', flip ? 'end' : 'start')
-    text.textContent = `${number(near[key])} ${unit}, la ${number(near.hours, 2)} ore`
-    hover.removeAttribute('hidden')
+function showSecret(secret) {
+  $('reveal').hidden = !!secret
+  $('secret').replaceChildren()
+  if (!secret) return
+  const [colour, words] = MARK[secret.mark]
+  for (const [tag, text, style] of [['b', secret.name, ''], ['p', secret.cause, 'quiet'], ['p', words, 'mark ' + colour]]) {
+    if (!text) continue
+    const element = document.createElement(tag)
+    element.textContent = text
+    element.className = style
+    $('secret').append(element)
   }
-  place.onpointerleave = () => hover.setAttribute('hidden', '')
 }
 
+// Two drawings over the same time, in real pixels, so that the writing stays readable on a phone.
+function draw() {
+  if (!last || $('graphs').hidden) return
+  const points = last.points, W = $('charts').clientWidth, left = 44, right = 10, tall = 112, H = 2 * tall + 118
+  const end = last.finished ? Math.max(.5, points.at(-1)?.hours ?? 1) : Math.max(USUAL_HOURS, points.at(-1)?.hours ?? 0)
+  const x = hours => left + hours / end * (W - left - right)
+  const plots = [
+    {key: 'kw', top: 32, low: -100, high: 100, marks: [100, 0, -100], unit: 'kW', title: 'Puterea, kW: peste zero dă în rețea, sub zero se încarcă', small: 'Puterea, kW (minus = se încarcă)'},
+    {key: 'soc', top: tall + 76, low: 0, high: 100, marks: [100, 50, 0], unit: '%', title: 'Nivelul bateriei, %', small: 'Nivelul bateriei, %'}]
+  const y = (plot, value) => plot.top + (plot.high - value) / (plot.high - plot.low) * tall
+  let svg = `<svg width="${W}" height="${H}" role="img" aria-label="Puterea și nivelul bateriei în timp" font-size="13" fill="#4d5e67">`
+  for (const plot of plots) {
+    svg += `<text x="0" y="${plot.top - 14}" font-size="14" fill="#1c2b33">${W < 520 ? plot.small : plot.title}</text>`
+    for (const mark of plot.marks) svg += `<line x1="${left}" x2="${W - right}" y1="${y(plot, mark)}" y2="${y(plot, mark)}" stroke="#d3dada"/><text x="${left - 8}" y="${y(plot, mark) + 4}" text-anchor="end">${number(mark, 0)}</text>`
+    svg += `<polyline fill="none" stroke="#1667c0" stroke-width="2" stroke-linejoin="round" points="${points.map(one => x(one.hours).toFixed(1) + ',' + y(plot, one[plot.key]).toFixed(1)).join(' ')}"/>`
+  }
+  for (let hour = 0; hour <= end; hour++) svg += `<text x="${x(hour)}" y="${H - 6}" text-anchor="middle">${hour} h</text>`
+  svg += `<g class="hover" visibility="hidden"><line y1="${plots[0].top}" y2="${plots[1].top + tall}" stroke="#4d5e67"/>${plots.map(() => '<circle r="5" fill="#1667c0" stroke="#fff" stroke-width="2"/><text fill="#1c2b33" font-size="15" font-weight="600" stroke="#f6f8f7" stroke-width="5" paint-order="stroke"></text>').join('')}</g></svg>`
+  $('charts').innerHTML = svg
+  $('charts').onpointermove = event => {
+    if (!points.length) return
+    const hours = (event.clientX - $('charts').getBoundingClientRect().left - left) / (W - left - right) * end
+    const near = points.reduce((best, one) => Math.abs(one.hours - hours) < Math.abs(best.hours - hours) ? one : best)
+    const hover = $('charts').querySelector('.hover'), at = x(near.hours), flip = at > W - 170
+    hover.children[0].setAttribute('x1', at); hover.children[0].setAttribute('x2', at)
+    plots.forEach((plot, i) => {
+      const dot = hover.children[1 + 2 * i], text = hover.children[2 + 2 * i], height = y(plot, near[plot.key])
+      dot.setAttribute('cx', at); dot.setAttribute('cy', height)
+      text.setAttribute('x', at + (flip ? -12 : 12)); text.setAttribute('text-anchor', flip ? 'end' : 'start')
+      text.setAttribute('y', Math.min(Math.max(height + (height > plot.top + tall / 2 ? -10 : 20), plot.top + 14), plot.top + tall - 6))
+      text.textContent = `${number(near[plot.key])} ${plot.unit}` + (i ? '' : `, la ${number(near.hours, 2)} h`)
+    })
+    hover.setAttribute('visibility', 'visible')
+  }
+  $('charts').onpointerleave = () => $('charts').querySelector('.hover').setAttribute('visibility', 'hidden')
+}
+
+addEventListener('resize', draw)
 look()
 </script>
 </body>

@@ -41,34 +41,48 @@ Când apare `Deschide http://localhost:8096`, deschizi adresa în browser. **La�
 
 1. Alegi din listă ce ascunzi: **Surpriză**, **Nimic** (instalație sănătoasă) sau un defect, D01–D12.
 2. Apeși **Începe proba**. Durează cam 15–20 de secunde, cât 6 ore simulate.
-3. Citești rezultatul, sus.
-4. Apeși **Arată ce era ascuns** și compari.
-5. Dacă vrei, apeși **Descarcă raportul PDF**.
+3. Citești în stânga **ce a găsit programul** și în dreapta **ce era ascuns**. La „Surpriză” apeși întâi **Arată ce era ascuns**.
+4. Dacă vrei, apeși **Descarcă raportul PDF**.
 
 ![Rezultatul: capacitatea a picat, celula 118 este slabă](pagina.jpg)
 
-## 4. Citești rezultatul
+## 4. Citești schema
+
+![Schema în timpul probei: bateria se încarcă](in-lucru.jpg)
+
+- **Dungile albastre** arată pe unde trece energia și în ce parte merge. Fir gri înseamnă că nu trece nimic.
+- **Bateria** se umple și se golește, ca la telefon.
+- **Contactoarele** sunt un întrerupător: linie dreaptă înseamnă închis, linie ridicată înseamnă deschis.
+- Cei **5 pași** de sub schemă arată unde a ajuns proba.
+- La final, un **chenar roșu** cu „verifică aici” arată unde să te uiți întâi.
+
+## 5. Citești rezultatul
 
 | Scrie | Înseamnă |
 |---|---|
 | **Trece** | nu a găsit nicio problemă |
 | **Nu trece: 6 verificări picate** | un singur defect poate pica mai multe verificări |
+| **Programul a găsit cauza** | locul și felul problemei se potrivesc cu ce era ascuns |
 | **netestat** | nu a avut destule dovezi; nu înseamnă că e bine |
+
+Lista completă a celor 16 teste se deschide din rândul de jos, „Teste de funcționare trecute”.
 
 Literele spun unde este problema: **B** bateria, **P** invertorul, **M** contorul, **T** un test de funcționare.
 
-## 5. Citești graficele
+## 6. Citești graficele
 
-![Puterea și nivelul bateriei într-o probă sănătoasă](grafice.jpg)
+![Puterea și nivelul bateriei într-o probă cu o celulă slabă](grafice.jpg)
 
 - **Puterea:** peste zero, bateria dă în rețea; sub zero, se încarcă.
 - **Nivelul:** cât de plină este bateria, ca la telefon.
 - Liniile dese de la început sunt testele scurte: trepte, limite și butonul roșu. Apoi vin o încărcare, o descărcare și încă o
   încărcare, toate complete.
 
+- În poză este o celulă slabă: descărcarea se oprește pe la 16%, nu la 5%, deci iese mai puțină energie.
+
 Pui mouse-ul pe grafic și vezi valoarea exactă.
 
-## 6. Defectele
+## 7. Defectele
 
 | | Ce ascunzi | Ca acasă |
 |---|---|---|
@@ -87,7 +101,7 @@ Pui mouse-ul pe grafic și vezi valoarea exactă.
 
 Pentru început, încearcă **Nimic**, apoi **D01** și **D10**.
 
-## 7. Fără pagină, din terminal
+## 8. Fără pagină, din terminal
 
 Strici un semnal. Greșeli posibile: `semn`, `scara`, `jumatate`, `decalaj`, `inghetat`, `lipsa`. Semnalele sunt în [SEMNALE.md](SEMNALE.md).
 
@@ -109,7 +123,7 @@ mvn -q compile exec:java "-Dexec.mainClass=dev.besslab.app.ExamApp"
 
 Rapoartele se scriu în folderul `work/`.
 
-## 8. Dacă nu merge
+## 9. Dacă nu merge
 
 | Ce vezi | Ce faci |
 |---|---|

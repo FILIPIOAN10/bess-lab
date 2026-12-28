@@ -26,14 +26,14 @@ public final class PageApp implements AutoCloseable {
     private static final String HEALTHY = "S00";
 
     private final ObjectMapper json = new ObjectMapper();
-    private final Map<String, String> names = new LinkedHashMap<>();
+    private final Map<String, Choice> choices = new LinkedHashMap<>();
     private final HttpServer server;
     private final Random random = new Random();
     private Run run;
 
     PageApp(int port) throws IOException {
-        names.put(HEALTHY, "Nimic: instalația este sănătoasă");
-        Table.read("answers/defects.csv").forEach(row -> names.put(row.get("id"), row.get("name")));
+        choices.put(HEALTHY, new Choice("", "Nimic: instalația este sănătoasă", ""));
+        Table.read("answers/defects.csv").forEach(row -> choices.put(row.get("id"), new Choice(row.get("group"), row.get("name"), row.get("cause"))));
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.createContext("/", this::answer);
@@ -69,7 +69,7 @@ public final class PageApp implements AutoCloseable {
             }
             switch (path) {
                 case "/" -> page(exchange);
-                case "/alegeri" -> send(exchange, 200, "application/json", json.writeValueAsString(names));
+                case "/alegeri" -> send(exchange, 200, "application/json", json.writeValueAsString(choices));
                 case "/stare" -> state(exchange);
                 case "/raport.pdf" -> report(exchange);
                 default -> send(exchange, 404, "text/plain", "Nothing here");
@@ -79,9 +79,9 @@ public final class PageApp implements AutoCloseable {
 
     private void start(HttpExchange exchange) throws IOException {
         String wish = String.valueOf(exchange.getRequestURI().getQuery());
-        List<String> ids = new ArrayList<>(names.keySet());
+        List<String> ids = new ArrayList<>(choices.keySet());
         String id = wish.equals(SURPRISE) ? ids.get(random.nextInt(ids.size())) : wish;
-        if (!names.containsKey(id)) {
+        if (!choices.containsKey(id)) {
             send(exchange, 400, "text/plain", "No such choice");
             return;
         }
@@ -97,7 +97,7 @@ public final class PageApp implements AutoCloseable {
     }
 
     private void state(HttpExchange exchange) throws IOException {
-        send(exchange, 200, "application/json", json.writeValueAsString(current() == null ? Map.of() : current().state(names)));
+        send(exchange, 200, "application/json", json.writeValueAsString(current() == null ? Map.of() : current().state(choices)));
     }
 
     private void report(HttpExchange exchange) throws IOException {

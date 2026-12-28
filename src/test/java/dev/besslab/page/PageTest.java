@@ -52,7 +52,9 @@ class PageTest {
         assertThat(state.get("checks")).hasSize(16);
         assertThat(state.get("points").size()).isGreaterThan(300);
 
-        assertThat(new String(post("/arata", true).body(), "UTF-8")).contains("Contorul măsoară invers");
+        JsonNode secret = new ObjectMapper().readTree(post("/arata", true).body()).get("secret");
+        assertThat(secret.get("name").asText()).isEqualTo("Contorul măsoară invers");
+        assertThat(secret.get("mark").asText()).isEqualTo("FOUND");
 
         HttpResponse<byte[]> pdf = get("/raport.pdf");
         assertThat(pdf.headers().firstValue("Content-Type")).contains("application/pdf");

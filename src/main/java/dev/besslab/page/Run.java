@@ -3,6 +3,7 @@ package dev.besslab.page;
 import dev.besslab.check.Commissioning;
 import dev.besslab.check.Finding;
 import dev.besslab.score.HiddenCase;
+import dev.besslab.score.Marker;
 import dev.besslab.sim.Site;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,11 +17,14 @@ final class Run {
     /** One point of the drawing, every half a minute of simulated time. */
     record Point(double hours, double kw, double soc) {}
 
+    /** What the test program began to do, and when. */
+    record Step(String text, double hours) {}
+
     private static final int SECONDS_BETWEEN_POINTS = 30;
 
     private final HiddenCase secret;
     private final List<Point> points = new ArrayList<>();
-    private final List<String> steps = new ArrayList<>();
+    private final List<Step> steps = new ArrayList<>();
     private Map<String, Object> now = Map.of();
     private int seconds;
     private Commissioning.Report report;
@@ -50,14 +54,15 @@ final class Run {
         double kw = site.cabinet().gridKw();
         double soc = site.cabinet().battery().soc();
         now = Map.of("inverterKw", kw, "meterKw", site.meterKw(), "soc", soc, "inverter", site.inverter().state().name(), "battery", site.cabinet().bms().state().name(),
-                "hours", seconds / 3600.0);
+                "closed", site.cabinet().bms().closed(), "gridVolt", site.gridVolt(), "batteryVolt", site.cabinet().battery().volt(),
+                "celsius", site.cabinet().battery().hottest(), "hours", seconds / 3600.0);
         if (seconds++ % SECONDS_BETWEEN_POINTS == 0) {
             points.add(new Point(Math.round(seconds / 3.6) / 1000.0, Math.round(kw * 10) / 10.0, Math.round(soc * 10) / 10.0));
         }
     }
 
     private synchronized void step(String what) {
-        steps.add(what);
+        steps.add(new Step(what, seconds / 3600.0));
     }
 
     synchronized boolean finished() {
@@ -74,19 +79,20 @@ final class Run {
     }
 
     /** What the page may know now. */
-    synchronized Map<String, Object> state(Map<String, String> names) {
+    synchronized Map<String, Object> state(Map<String, Choice> choices) {
         Map<String, Object> state = new TreeMap<>(Map.of("now", now, "points", List.copyOf(points), "steps", List.copyOf(steps), "finished", finished()));
         if (failure != null) {
             state.put("failure", failure);
         }
         if (report != null) {
             state.put("problems", report.problems().stream().map(one -> Map.of("where", one.where(), "text", Report.describe(one))).toList());
-            state.put("checks", report.checks().stream().map(one -> Map.of("id", one.id(), "name", one.name(), "status", one.status().name(), "measured", one.measured())).toList());
+            state.put("checks", report.checks().stream().map(one -> Map.of("id", one.id(), "name", one.name(), "status", one.status().name(), "expected", one.expected(), "measured", one.measured())).toList());
             state.put("signals", report.signals().findings().stream().collect(Collectors.groupingBy(one -> one.kind() == Finding.Kind.OK ? "OK"
                     : one.wrong() ? "WRONG" : "OTHER", Collectors.counting())));
         }
         if (revealed) {
-            state.put("secret", names.get(secret.id()));
+            Choice hidden = choices.get(secret.id());
+            state.put("secret", Map.of("name", hidden.name(), "cause", hidden.cause(), "mark", report == null ? "" : Marker.mark(secret.id(), report.problems()).mark().name()));
         }
         return state;
     }
